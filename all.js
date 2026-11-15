@@ -1,4 +1,41 @@
-let SUPABASE_URL = "";
+        /* ===== Fuseau horaire PharmaSys : Lubumbashi (CAT, UTC+2, sans heure d'été), quel que soit le fuseau du téléphone ===== */
+        (function () {
+            const TZ = 'Africa/Lubumbashi', OFF = 2 * 3600000;
+            const NativeDate = Date, P = NativeDate.prototype;
+            const def = (nom, fn) => Object.defineProperty(P, nom, { value: fn, writable: true, configurable: true });
+            def('getTimezoneOffset', function () { return isNaN(P.getTime.call(this)) ? NaN : -120; });
+            [['getFullYear','getUTCFullYear'],['getMonth','getUTCMonth'],['getDate','getUTCDate'],['getDay','getUTCDay'],
+             ['getHours','getUTCHours'],['getMinutes','getUTCMinutes'],['getSeconds','getUTCSeconds'],['getMilliseconds','getUTCMilliseconds']]
+            .forEach(([loc, utc]) => def(loc, function () {
+                const t = P.getTime.call(this); if (isNaN(t)) return NaN;
+                return P[utc].call(new NativeDate(t + OFF));
+            }));
+            [['setFullYear','setUTCFullYear'],['setMonth','setUTCMonth'],['setDate','setUTCDate'],['setHours','setUTCHours'],
+             ['setMinutes','setUTCMinutes'],['setSeconds','setUTCSeconds'],['setMilliseconds','setUTCMilliseconds']]
+            .forEach(([loc, utc]) => def(loc, function (...args) {
+                const t = P.getTime.call(this); if (isNaN(t)) return NaN;
+                const s = new NativeDate(t + OFF); P[utc].apply(s, args);
+                const nt = P.getTime.call(s) - OFF; P.setTime.call(this, nt); return nt;
+            }));
+            ['toLocaleString','toLocaleDateString','toLocaleTimeString'].forEach(nom => {
+                const orig = P[nom];
+                def(nom, function (loc, opts) { return orig.call(this, loc, Object.assign({ timeZone: TZ }, opts || {})); });
+            });
+            const re = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/;
+            globalThis.Date = new Proxy(NativeDate, {
+                construct(cible, args) {
+                    if (args.length >= 2) { // new Date(an, mois, jour, h, min...) = heure de Lubumbashi
+                        const [y, m = 0, d = 1, h = 0, mi = 0, s = 0, ms = 0] = args.map(Number);
+                        return new cible(NativeDate.UTC((y >= 0 && y <= 99) ? 1900 + y : y, m, d, h, mi, s, ms) - OFF);
+                    }
+                    if (args.length === 1 && typeof args[0] === 'string' && re.test(args[0])) { // date-heure sans fuseau = Lubumbashi
+                        return new cible(NativeDate.parse(args[0].replace(' ', 'T') + 'Z') - OFF);
+                    }
+                    return new cible(...args);
+                }
+            });
+        })();
+        let SUPABASE_URL = "";
         let SUPABASE_KEY = "";
         let TENANT_ID = null;
         let TENANT_NAME = "";
@@ -167,6 +204,11 @@ let SUPABASE_URL = "";
         let stockAlertThresholdsByCategory = {};
         let productCategories = [];
         let catalogueCategorieSelectionnee = 'TOUTES';
+        /* Panier de vente mobile : lisible et commandes tactiles */
+        const cartMobileStyle=document.createElement('style');
+        cartMobileStyle.textContent=`@media(max-width:600px){#cart-area .list-item{align-items:flex-start!important;gap:10px!important;padding:12px 0!important}#cart-area .list-item>div:first-child{min-width:0;flex:1}#cart-area .list-item>div:last-child{min-width:74px}#cart-area .list-item button{min-height:42px;min-width:42px;font-size:1rem}#cart-resume{font-size:.9rem!important;line-height:1.55}#btn-valider-panier{min-height:48px}#cart-area>div:last-child button{min-height:46px}}`;
+        document.head.appendChild(cartMobileStyle);
+
         let assistantCategorieSelectionnee = 'TOUTES';
 
         function modeHorsLigneForce(){ return localStorage.getItem('pharma_force_offline') === '1'; }
@@ -404,6 +446,20 @@ let SUPABASE_URL = "";
         function runAfterPaint(fn) { const cb=()=>{try{Promise.resolve(fn()).catch(e=>console.warn("Deferred task:",e));}catch(e){console.warn("Deferred task:",e);}}; if(typeof requestIdleCallback==='function') requestIdleCallback(cb,{timeout:150}); else setTimeout(cb,0); }
         function cacheFresh(at,ttl=30000){return at>0&&(Date.now()-at)<ttl;}
 
+        async function lireToutesLesLignes(construire) {
+            // Supabase renvoie au maximum 1000 lignes par requête : on lit page par page.
+            const taille = 1000; let tout = []; let debut = 0;
+            while (true) {
+                const { data, error } = await construire().range(debut, debut + taille - 1);
+                if (error) throw error;
+                const lot = data || [];
+                tout = tout.concat(lot);
+                if (lot.length < taille || debut > 500000) break;
+                debut += taille;
+            }
+            return tout;
+        }
+
         async function fetchAllRows(tableName, selectQuery, gteColumn, gteVal, lteColumn, lteVal) {
             let allData = [];
             let from = 0;
@@ -430,17 +486,15 @@ let SUPABASE_URL = "";
         async function chargerDonnees() {
             if (!dbCloud || !TENANT_ID) return;
             try {
-                const { data: inv, error: errInv } = await dbCloud.from("inventaire").select("*").order("nom", { ascending: true });
+                let inv = null, errInv = null;
+                try { inv = await lireToutesLesLignes(() => dbCloud.from("inventaire").select("*").order("nom", { ascending: true }).order("id", { ascending: true })); } catch (e) { errInv = e; }
                 if (errInv) throw new Error("Lecture inventaire impossible : " + errInv.message);
                 const { data: users, error: errUsers } = await dbCloud.from("utilisateurs").select("*").order("nom", { ascending: true });
                 if (errUsers) throw new Error("Lecture utilisateurs impossible : " + errUsers.message);
                 inventaire = inv || [];
-                const { data: controlesRecents, error: errControles } = await dbCloud
-                    .from("controles_inventaire")
-                    .select("id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle")
-                    .order("date_controle", { ascending: false })
-                    .limit(500);
-                if (errControles) throw new Error("Lecture contrôles inventaire impossible : " + errControles.message);
+                let controlesRecents = [], errControles = null;
+                try { controlesRecents = await lireToutesLesLignes(() => dbCloud.from("controles_inventaire_derniers").select("id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle").or("source.is.null,source.neq.VENTE").order("id", { ascending: true })); } catch (e) { errControles = e; }
+                if (errControles) { console.warn("Lecture des derniers contrôles impossible (migration SQL appliquée ?) :", errControles.message || errControles); controlesRecents = []; }
                 const dejaVu = new Set();
                 (controlesRecents || []).forEach(c => {
                     const pid = String(c.produit_id);
@@ -449,7 +503,7 @@ let SUPABASE_URL = "";
                     const produit = inventaire.find(p => String(p.id) === pid);
                     if (!produit) return;
                     produit.dernier_controle = c.date_controle;
-                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (c.stock_corrige ? "A_SURVEILLER" : "A_SURVEILLER");
+                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (c.stock_corrige ? "CORRIGE" : "A_SURVEILLER");
                 });
                 listeUtilisateurs = users || [];
                 try { const { data: cData, error: cErr } = await dbCloud.from('clients').select('*').eq('actif',true).order('nom'); if (!cErr) clients = cData || []; } catch (_) { clients = []; }
@@ -676,14 +730,69 @@ let SUPABASE_URL = "";
             }
         }
 
-        async function renderPeremptionAlerts(){const el=document.getElementById('admin-peremption-liste');if(!el)return;const arr=inventaire.filter(p=>p.actif!==false&&p.peremption).map(p=>({...p,j:joursAvantPeremption(p.peremption),val:nombre(p.stock)*nombre(p.pua)})).filter(p=>p.j<=180).sort((a,b)=>a.j-b.j);el.innerHTML=arr.length?arr.slice(0,20).map(p=>`<div style="padding:7px;border-bottom:1px solid #fde68a;display:flex;justify-content:space-between;gap:8px;"><span><b>${p.nom}</b><br><small>Exp. ${p.peremption.split('-').reverse().join('/')} · ${nombre(p.stock)} u · ${p.val.toFixed(0)} Fc immobilisés</small></span><b style="color:${p.j<=30?'#dc2626':p.j<=90?'#d97706':'#64748b'};">${p.j<0?'EXPIRÉ':Math.ceil(p.j)+' j'}</b></div>`).join(''):'<p style="color:#718096;">Aucun produit à risque dans les 180 jours.</p>'}
+        async function renderPeremptionAlerts(){const el=document.getElementById('admin-peremption-liste');if(!el)return;const arr=inventaire.filter(p=>p.actif!==false&&p.peremption).map(p=>({...p,j:joursAvantPeremption(p.peremption),val:nombre(p.stock)*nombre(p.pua)})).filter(p=>p.j<=180).sort((a,b)=>a.j-b.j);el.innerHTML=arr.length?arr.slice(0,20).map(p=>`<div style="padding:7px;border-bottom:1px solid #fde68a;display:flex;justify-content:space-between;gap:8px;"><span><b>${escapeHtml(p.nom)}</b><br><small>Exp. ${p.peremption.split('-').reverse().join('/')} · ${nombre(p.stock)} u · ${p.val.toFixed(0)} Fc immobilisés</small></span><b style="color:${p.j<=30?'#dc2626':p.j<=90?'#d97706':'#64748b'};">${p.j<0?'EXPIRÉ':Math.ceil(p.j)+' j'}</b></div>`).join(''):'<p style="color:#718096;">Aucun produit à risque dans les 180 jours.</p>'}
+
+        function initialiserControleVentesDate(){
+            const el=document.getElementById('controle-ventes-date'); if(!el)return;
+            if(!el.value){ const d=new Date(); d.setDate(d.getDate()-1); el.value=dateLocaleISO(d); }
+        }
+        async function chargerControleVentesJour(){
+            if(!dbCloud||!rolePeutGerer())return;
+            const date=document.getElementById('controle-ventes-date')?.value||'';
+            const sum=document.getElementById('controle-ventes-summary'), ass=document.getElementById('controle-ventes-assistants'), list=document.getElementById('controle-ventes-list');
+            if(!date){alert('Choisissez une date.');return;}
+            if(sum)sum.innerHTML='<span style="color:#64748b;">Chargement des ventes de la journée...</span>';
+            if(ass)ass.innerHTML=''; if(list)list.innerHTML='';
+            try{
+                const {data,error}=await dbCloud.rpc('get_sales_control_day',{p_date:date}); if(error)throw error;
+                const d=data||{}, rows=Array.isArray(d.movements)?d.movements:[];
+                const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+                if(sum)sum.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;"><div style="padding:10px;background:white;border-radius:8px;"><small>Tickets</small><br><b>${Number(d.tickets||0)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Articles vendus</small><br><b>${Number(d.articles||0)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>CA</small><br><b>${money(d.ca)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Assistants</small><br><b>${Number(d.assistants_count||0)}</b></div></div>`;
+                const grouped={}; rows.forEach(r=>{const k=String(r.assistant_id||'')+'|'+(r.assistant||'Système');(grouped[k]??=[]).push(r);});
+                const groups=Object.entries(grouped).map(([k,v])=>({assistant_id:v[0].assistant_id,assistant:v[0].assistant||'Système',rows:v}));
+                if(ass)ass.innerHTML=groups.length?groups.map(g=>`<div style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#fff;"><b>${g.assistant}</b> · ${g.rows.length} mouvement(s) · ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</div>`).join(''):'<p style="color:#718096;">Aucune vente validée pour cette date.</p>';
+                if(list)list.innerHTML=rows.length?`<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;min-width:760px;"><thead><tr><th style="text-align:left;padding:7px;">Heure</th><th style="text-align:left;padding:7px;">Assistant</th><th style="text-align:left;padding:7px;">Produit</th><th style="padding:7px;">Avant</th><th style="padding:7px;">Vendu</th><th style="padding:7px;">Après</th><th style="padding:7px;">Physique</th><th style="padding:7px;">Écart</th><th style="padding:7px;">Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.assistant||'Système'}</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><b>${r.produit||''}</b><br><small>Ticket ${r.ticket||''}</small></td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.stock_avant)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.quantite)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;font-weight:700;">${nombre(r.stock_apres)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><input type="number" min="0" step="any" id="phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:80px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ecart-${r.id}" style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.controle_id?(r.stock_corrige?'<span style="color:#15803d;font-weight:700;">Stock corrigé</span>':`<button type="button" style="width:auto;padding:5px 8px;" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">Mettre à jour l’écart</button> <button type="button" style="width:auto;padding:5px 8px;background:#b45309;" onclick="corrigerStockDepuisControle(${Number(r.controle_id)})">Corriger stock</button>`):`<button type="button" style="width:auto;padding:5px 8px;" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">✓ Pointer</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#718096;">Aucun mouvement de vente à contrôler.</p>';
+                rows.forEach(r=>{const inp=document.getElementById('phys-'+r.id);const out=document.getElementById('ecart-'+r.id);if(inp&&out)inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});});
+            }catch(e){console.error(e);if(sum)sum.innerHTML=`<span style="color:#b91c1c;">Erreur : ${e.message}</span>`;}
+        }
+        async function enregistrerPointageVente(mouvementId,produitId,stockAttendu,quantiteVendue,assistant,produit,dateVente){
+            const input=document.getElementById('phys-'+mouvementId); const stockPhysique=Number(input?.value);
+            if(!Number.isFinite(stockPhysique)||stockPhysique<0){alert('Stock physique invalide.');return;}
+            try{
+                const {data,error}=await dbCloud.rpc('enregistrer_controle_vente',{p_mouvement_id:mouvementId,p_produit_id:produitId,p_vente_date:dateVente,p_assistant_id:null,p_assistant:assistant,p_produit_nom:produit,p_quantite_vendue:quantiteVendue,p_stock_attendu:stockAttendu,p_stock_physique:stockPhysique});
+                if(error)throw error;
+                const out=document.getElementById('ecart-'+mouvementId); if(out)out.textContent=(stockPhysique-stockAttendu).toLocaleString('fr-FR');
+                await chargerControleVentesJour();
+                alert(stockPhysique===stockAttendu?'Pointage enregistré : stock conforme.':'Écart enregistré. Le stock système n’a pas encore été modifié. Utilisez « Corriger stock » après vérification.');
+            }catch(e){alert('Impossible d’enregistrer le pointage : '+e.message);}
+        }
+
+        async function corrigerStockDepuisControle(controleId){
+            if(!controleId){alert('Identifiant de contrôle manquant. Rechargez le pointage puis réessayez.');return;}
+            if(!confirm('Confirmer la correction du stock à partir de l’écart pointé ? La correction sera ajoutée au stock actuel afin de préserver les ventes et réapprovisionnements intervenus depuis la date contrôlée.'))return;
+            try{
+                const {data,error}=await dbCloud.rpc('corriger_stock_controle_vente',{p_controle_id:controleId,p_observation:'Correction depuis le contrôle physique des ventes'});
+                if(error)throw error;
+                await Promise.all([chargerControleVentesJour(), chargerMouvementsCaisse(true)]);
+                if(typeof chargerInventaire==='function')await chargerInventaire();
+                alert(`Stock corrigé. Variation appliquée : ${Number(data?.ecart||0).toLocaleString('fr-FR')} unité(s). Stock actuel après correction : ${Number(data?.stock_apres||0).toLocaleString('fr-FR')}.`);
+            }catch(e){alert('Correction refusée : '+(e?.message||e));}
+        }
 
         async function openAdminSubSection(sectionId) {
             document.getElementById("admin-main-menu-grid").style.display = "none";
             document.querySelectorAll(".admin-section").forEach(sec => sec.style.display = "none");
             document.getElementById(sectionId).style.display = "block";
             document.getElementById("btn-back-to-grid").style.display = "block";
-            if (sectionId === "sub-admin-finances") { chargerTickets(); chargerAnalyseVentes('mois'); renderTop10Ventes(); renderAdminScreen(); chargerFinanceDashboard(); chargerCreditsClients(); chargerDepensesAdmin(); initialiserDateRapportJournalier(); chargerRapportJournalier().catch(()=>{}); }
+            if (sectionId === "sub-admin-finances") {
+                initialiserPeriodeFinance();
+                requestAnimationFrame(() => chargerFinanceDashboard());
+                initialiserDateRapportJournalier();
+            }
+            else if (sectionId === "sub-admin-controle-ventes") {
+                initialiserControleVentesDate();
+                requestAnimationFrame(() => chargerControleVentesJour());
+            }
             else if (sectionId === "sub-admin-logistique") {
                 await renderRupturesStock();
                 await renderPeremptionAlerts();
@@ -765,9 +874,9 @@ let SUPABASE_URL = "";
 
         async function exporterDonnees() {
             try {
-                const { data: inv } = await dbCloud.from("inventaire").select("*");
-                const { data: ventes } = await dbCloud.from("historique_ventes").select("*");
-                const { data: mouv } = await dbCloud.from("mouvements_stock").select("*");
+                const inv = await lireToutesLesLignes(() => dbCloud.from("inventaire").select("*").order("id", { ascending: true }));
+                const ventes = await lireToutesLesLignes(() => dbCloud.from("historique_ventes").select("*").order("id", { ascending: true }));
+                const mouv = await lireToutesLesLignes(() => dbCloud.from("mouvements_stock").select("*").order("id", { ascending: true }));
                 const { data: users } = await dbCloud.from("utilisateurs").select("*");
                 const sauvegarde = { version:1, date:new Date().toISOString(), inventaire:inv, historique_ventes:ventes, mouvements_stock:mouv, utilisateurs:users };
                 const blob = new Blob([JSON.stringify(sauvegarde, null, 2)], { type:"application/json" });
@@ -899,7 +1008,12 @@ let SUPABASE_URL = "";
             const reapps = mouvementsStock.filter(m => m.type === "REAPPRO");
             if (reapps.length === 0) { container.innerHTML = "<p style='color:#718096;text-align:center;'>Aucun reapprovisionnement.</p>"; return; }
             container.innerHTML = reapps.map(r => {
-                return `<div class="list-item" style="font-size:0.85rem;background:#fffbeb;border-left:3px solid var(--warning);padding:8px;margin-bottom:5px;"><div><b>${r.produit}</b><br><small>Le ${r.date}</small><br>Auteur : <b>${r.assistant}</b></div><div style="text-align:right;"><span style="color:#b45309;font-weight:bold;">+ ${parseFloat(r.quantite)} u.</span></div></div>`;
+                // Database values are untrusted text; escape before HTML insertion.
+                const produit = escapeHtml(r.produit);
+                const date = escapeHtml(r.date);
+                const assistant = escapeHtml(r.assistant);
+                const quantite = Number.isFinite(Number(r.quantite)) ? Number(r.quantite) : 0;
+                return `<div class="list-item" style="font-size:0.85rem;background:#fffbeb;border-left:3px solid var(--warning);padding:8px;margin-bottom:5px;"><div><b>${produit}</b><br><small>Le ${date}</small><br>Auteur : <b>${assistant}</b></div><div style="text-align:right;"><span style="color:#b45309;font-weight:bold;">+ ${quantite} u.</span></div></div>`;
             }).join("");
         }
 
@@ -940,7 +1054,19 @@ let SUPABASE_URL = "";
         function renderSeuilsStockParCategorie() {
             const container = document.getElementById("settings-stock-category-thresholds");
             if (!container) return;
-            const categories = [...new Set((inventaire || []).filter(p => p.actif !== false).map(p => normaliserCategorieStock(p.categorie)))].sort((a,b) => a.localeCompare(b, "fr"));
+            // La liste doit inclure les catégories configurées même si aucun produit actif
+            // n'y est encore affecté. Avant ce correctif, seule « Non classé » apparaissait
+            // fréquemment dans les seuils lorsqu'une catégorie venait d'être créée.
+            const categoriesMap = new Map();
+            [
+                ...(productCategories || []).map(normaliserCategorieStock),
+                ...((inventaire || []).filter(p => p.actif !== false).map(p => normaliserCategorieStock(p.categorie)))
+            ].forEach(cat => {
+                const label = normaliserCategorieStock(cat);
+                const key = label.toLocaleLowerCase('fr-FR');
+                if (!categoriesMap.has(key)) categoriesMap.set(key, label);
+            });
+            const categories = [...categoriesMap.values()].sort((a,b) => a.localeCompare(b, "fr"));
             if (!categories.length) { container.innerHTML = "<p style='color:#64748b;'>Aucune catégorie trouvée. Ajoutez d'abord une catégorie aux articles.</p>"; return; }
             container.innerHTML = categories.map(cat => {
                 const key = cat.toLowerCase();
@@ -994,9 +1120,11 @@ let SUPABASE_URL = "";
             const styles = {
                 "RESOLU": "background:#dcfce7;color:#166534;",
                 "JUSTIFIE": "background:#dbeafe;color:#1d4ed8;",
-                "A_SUIVRE": "background:#f3e8ff;color:#7e22ce;"
+                "A_SUIVRE": "background:#f3e8ff;color:#7e22ce;",
+                "CONFORME": "background:#dcfce7;color:#166534;",
+                "CORRIGE": "background:#e0f2fe;color:#075985;"
             };
-            const labels = { "RESOLU": "Resolu", "JUSTIFIE": "Justifie", "A_SUIVRE": "A suivre" };
+            const labels = { "RESOLU": "Resolu", "JUSTIFIE": "Justifie", "A_SUIVRE": "A suivre", "CONFORME": "Conforme", "CORRIGE": "Corrigé" };
             const s = styles[statut] || "background:#fef3c7;color:#92400e;";
             const l = labels[statut] || "A analyser";
             return `<span style="${s}padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;">${l}</span>`;
@@ -1008,7 +1136,7 @@ let SUPABASE_URL = "";
             tbody.innerHTML = "";
             const filtreInput = document.getElementById("filter-manquants");
             const filtreTexte = filtreInput ? filtreInput.value.toLowerCase().trim() : "";
-            const { data, error } = await dbCloud.from("controles_inventaire").select("*").neq("ecart",0).order("date_controle",{ascending:false});
+            const { data, error } = await dbCloud.from("controles_inventaire_derniers").select("*").neq("ecart",0).order("date_controle",{ascending:false});
             if (error) { console.error(error); tbody.innerHTML = "<tr><td colspan='9'>Erreur</td></tr>"; return; }
             let ecarts = data || [];
             const pertes = ecarts.filter(c => Number(c.ecart) < 0).reduce((s,c) => s + Math.abs(Number(c.valeur_ecart||0)),0);
@@ -1023,7 +1151,7 @@ let SUPABASE_URL = "";
             if (ecarts.length === 0) { tbody.innerHTML = "<tr><td colspan='9'>Aucun ecart.</td></tr>"; return; }
             ecarts.forEach(c => {
                 const tr = document.createElement("tr");
-                tr.innerHTML = `<td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${c.produit_nom}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart < 0 ? "var(--danger)" : "var(--success)"};">${c.ecart}</td><td>${c.valeur_ecart||0} Fc</td><td>${badgeStatut(c.statut)}</td><td>${c.auteur||""}</td><td><button onclick='ouvrirAnalyseInventaire(${c.id})' style="background:#2563eb;width:auto;padding:5px 10px;">Analyser</button></td>`;
+                tr.innerHTML = `<td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${escapeHtml(c.produit_nom)}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart < 0 ? "var(--danger)" : "var(--success)"};">${c.ecart}</td><td>${c.valeur_ecart||0} Fc</td><td>${badgeStatut(c.statut)}</td><td>${escapeHtml(c.auteur||"")}</td><td><button onclick='ouvrirAnalyseInventaire(${c.id})' style="background:#2563eb;width:auto;padding:5px 10px;">Analyser</button></td>`;
                 tbody.appendChild(tr);
             });
         }
@@ -1108,7 +1236,9 @@ let SUPABASE_URL = "";
                 const styleNom = estProchePeremption ? "color:#e53e3e;font-weight:bold;" : "";
                 const affichageDate = p.peremption ? `<br><small style="color:#718096;">Exp: ${p.peremption.split("-").reverse().join("/")}</small>` : "";
                 const statutInv = p.statut_inventaire || "NON_INSPECTE";
-                const badgeControle = statutInv === "CONFORME"
+                const badgeControle = statutInv === "CORRIGE"
+                    ? "<span class='badge' style='background:#E0F2FE;color:#075985;padding:6px 10px;'>🔵 Corrigé</span>"
+                    : statutInv === "CONFORME"
                     ? "<span class='badge' style='background:#DCFCE7;color:#166534;padding:6px 10px;'>🟢 Conforme</span>"
                     : statutInv === "A_SURVEILLER"
                         ? "<span class='badge' style='background:#FFEDD5;color:#9A3412;padding:6px 10px;'>🟠 A surveiller</span>"
@@ -1117,7 +1247,7 @@ let SUPABASE_URL = "";
                 if (rolePeutGerer()) {
                     celluleControle = `<td><button onclick='lancerControleInventaire(${p.id});event.stopPropagation();' style="width:auto;margin:0;padding:4px 8px;font-size:0.8rem;background:none;border:none;cursor:pointer;">${badgeControle}</button></td>`;
                 }
-                const trContent = `<td style="color:#64748b;font-weight:bold;">${compteurLigne}</td><td><span style="${styleNom}">${p.nom}</span>${affichageDate}</td><td><small style="color:#475569;">${escapeHtml(normaliserCategorieProduit(p.categorie)||"À classer")}</small></td><td><span class="badge ${stockEstCritique(p.stock, p.categorie) ? "alert" : "ok"}">${nombre(p.stock)}</span></td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pua||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${puatot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pvu||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${pvutot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#e2e8f0;">${pvevo.toFixed(2).replace(/\.00$/,"")} Fc<br><small>(${qteVendue} vendus)</small></td><td style="color:#38a169;background:#f0fff4;">${beneficeGeneres} Fc</td>${celluleControle}`;
+                const trContent = `<td style="color:#64748b;font-weight:bold;">${compteurLigne}</td><td><span style="${styleNom}">${escapeHtml(p.nom)}</span>${affichageDate}</td><td><small style="color:#475569;">${escapeHtml(normaliserCategorieProduit(p.categorie)||"À classer")}</small></td><td><span class="badge ${stockEstCritique(p.stock, p.categorie) ? "alert" : "ok"}">${nombre(p.stock)}</span></td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pua||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${puatot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pvu||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${pvutot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#e2e8f0;">${pvevo.toFixed(2).replace(/\.00$/,"")} Fc<br><small>(${qteVendue} vendus)</small></td><td style="color:#38a169;background:#f0fff4;">${beneficeGeneres} Fc</td>${celluleControle}`;
                 if (tbodyAst) {
                     const tr = document.createElement("tr"); tr.className = "clickable-row"; tr.innerHTML = trContent;
                     if (rolePeutGerer()) { tr.style.cursor = "pointer"; tr.onclick = () => { switchScreen("admin"); openAdminSubSection("sub-admin-logistique"); selectProduct(p.id, "adm"); }; }
@@ -1150,19 +1280,31 @@ let SUPABASE_URL = "";
             produitControleActuel = null;
         }
 
+        let controleEnvoiEnCours = false;
         async function validerControleInventaire() {
+            // Anti double-clic : un seul envoi à la fois (évite les contrôles en double).
+            if (controleEnvoiEnCours) return;
+            controleEnvoiEnCours = true;
+            const btnCtrl = document.getElementById("btn-valider-controle"); if (btnCtrl) btnCtrl.disabled = true;
+            try { await validerControleInventaireInterne(); }
+            finally { controleEnvoiEnCours = false; if (btnCtrl) btnCtrl.disabled = false; }
+        }
+
+        async function validerControleInventaireInterne() {
             if (!produitControleActuel) { alert("Aucun produit selectionne"); return; }
+            // Un champ vide ne doit jamais compter comme 0 (sinon faux écart = tout le stock).
+            const brutStock = String(document.getElementById("ctrl-stock-physique").value || "").trim().replace(",", ".");
+            const stockPhysique = Number(brutStock);
+            if (brutStock === "" || !Number.isFinite(stockPhysique) || stockPhysique < 0) { alert("Saisissez le stock physique compté (nombre supérieur ou égal à 0)."); return; }
             inventaireActuel = await recupererOuCreerInventaireEnCours();
             if (!inventaireActuel) { alert("Impossible de recuperer l inventaire."); return; }
             const producto = produitControleActuel;
             const stockTheorique = nombre(producto.stock);
-            const stockPhysique = nombre(document.getElementById("ctrl-stock-physique").value);
-            if (isNaN(stockPhysique) || stockPhysique < 0) { alert("Stock physique invalide"); return; }
             const ecart = stockPhysique - stockTheorique;
             const valeurEcart = ecart * nombre(producto.pua);
             try {
                 const payload={p_produit_id:producto.id,p_stock_physique:stockPhysique,p_cause:null,p_observation:"Contrôle tournant",p_auteur:utilisateurConnecte.nom};
-                if(!reseauDisponible()){producto.stock=stockPhysique;await enqueueOfflineOperation("CONTROLE",payload);fermerControleInventaire();alert("Contrôle enregistré hors-ligne. Il sera synchronisé automatiquement.");return;}
+                if(!reseauDisponible()){await enqueueOfflineOperation("CONTROLE",payload);fermerControleInventaire();alert("Contrôle enregistré hors-ligne. Il sera synchronisé automatiquement.");return;}
                 const { data, error } = await dbCloud.rpc("enregistrer_controle_tournant", payload);
                 if (error) throw error;
                 if (!data || data.success !== true) throw new Error("Le contrôle n'a pas été confirmé par Supabase.");
@@ -1233,7 +1375,7 @@ let SUPABASE_URL = "";
 
         async function mettreAJourResumeInventaire(inventaireId) {
             const { count: totalActifs } = await dbCloud.from("inventaire").select("*",{count:"exact",head:true}).eq("actif",true);
-            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inventaireId);
+            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inventaireId).is("remplace_par",null);
             const listeControles = controles || [];
             const produitsControlesUniques = [...new Set(listeControles.map(c => c.produit_id))];
             const nbControles = produitsControlesUniques.length;
@@ -1264,12 +1406,12 @@ let SUPABASE_URL = "";
             try { const d = await chargerDonneesInventaire(id); inv = d.inventaire; controles = d.controles; }
             catch(e) { contenu.innerHTML = "Impossible de charger."; return; }
             const pourcentage = inv.nb_produits_actifs > 0 ? Math.round((inv.nb_produits_controles / inv.nb_produits_actifs) * 100) : 0;
-            let html = `<div style="margin-bottom:20px;"><div style="font-size:24px;font-weight:bold;color:#065f46;">Inventaire #${inv.id}</div><div style="line-height:1.8;color:#555;"><div>Auteur : <b>${inv.auteur}</b></div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Fin : ${inv.date_cloture ? new Date(inv.date_cloture).toLocaleString("fr-FR") : "En cours"}</div></div></div>`;
+            let html = `<div style="margin-bottom:20px;"><div style="font-size:24px;font-weight:bold;color:#065f46;">Inventaire #${inv.id}</div><div style="line-height:1.8;color:#555;"><div>Auteur : <b>${escapeHtml(inv.auteur)}</b></div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Fin : ${inv.date_cloture ? new Date(inv.date_cloture).toLocaleString("fr-FR") : "En cours"}</div></div></div>`;
             html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;"><div class="card" style="text-align:center;"><div style="font-size:24px;font-weight:bold;">${inv.nb_produits_actifs||0}</div><div>Actifs</div></div><div class="card" style="text-align:center;"><div style="font-size:24px;font-weight:bold;">${inv.nb_produits_controles||0}</div><div>Controles</div></div><div class="card" style="text-align:center;"><div style="font-size:24px;font-weight:bold;">${inv.nb_ecarts||0}</div><div>Ecarts</div></div></div>`;
             html += `<div style="margin-bottom:15px;"><div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:6px;"><span>Progression</span><span>${pourcentage}%</span></div><div style="height:16px;background:#e5e7eb;border-radius:10px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
             html += "<div style='overflow-x:auto;'><table class='table'><thead><tr><th>Date</th><th>Medicament</th><th>Theorique</th><th>Physique</th><th>Ecart</th><th>Valeur</th><th>Statut</th></tr></thead><tbody>";
             controles.forEach(c => {
-                html += `<tr><td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${c.produit_nom}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart<0?"#dc2626":c.ecart>0?"#16a34a":"#374151"};">${c.ecart}</td><td>${nombre(c.valeur_ecart||0)} Fc</td><td>${badgeStatut(c.statut)}</td></tr>`;
+                html += `<tr${c.remplace_par?' style="opacity:.55;text-decoration:line-through;"':''}><td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${escapeHtml(c.produit_nom)}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart<0?"#dc2626":c.ecart>0?"#16a34a":"#374151"};">${c.ecart}</td><td>${nombre(c.valeur_ecart||0)} Fc</td><td>${c.remplace_par?'<span style="background:#e5e7eb;color:#475569;padding:2px 8px;border-radius:10px;font-size:.75rem;">Remplacé</span>':badgeStatut(c.statut)}</td></tr>`;
             });
             html += "</tbody></table></div>";
             contenu.innerHTML = html;
@@ -1292,7 +1434,7 @@ let SUPABASE_URL = "";
             if (!data || data.length === 0) { zone.innerHTML = "<div style='color:#718096;'>Aucun inventaire en cours.</div>"; return; }
             const inv = data[0];
             const { count: produitsActifs } = await dbCloud.from("inventaire").select("*",{count:"exact",head:true}).eq("actif",true);
-            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inv.id);
+            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inv.id).is("remplace_par",null);
             const liste = controles || [];
             const produitsControles = [...new Set(liste.map(c => c.produit_id))];
             const nbControles = produitsControles.length;
@@ -1300,7 +1442,7 @@ let SUPABASE_URL = "";
             const nbEcarts = liste.filter(c => Number(c.ecart) !== 0).length;
             const pertes = liste.filter(c => Number(c.ecart) < 0).reduce((s,c) => s + Math.abs(Number(c.valeur_ecart||0)),0);
             const surplus = liste.filter(c => Number(c.ecart) > 0).reduce((s,c) => s + Number(c.valeur_ecart||0),0);
-            zone.innerHTML = `<div style="line-height:1.9;"><div>Inventaire #${inv.id}</div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Auteur : ${inv.auteur}</div><hr><div>Actifs : ${produitsActifs}</div><div>Controles : ${nbControles} / ${produitsActifs}</div><div>Avancement : ${pourcentage}%</div><div>Ecarts : ${nbEcarts}</div><div>Pertes : ${nombre(pertes)} Fc</div><div>Surplus : ${nombre(surplus)} Fc</div><div style="margin-top:12px;height:14px;background:#e5e7eb;border-radius:8px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
+            zone.innerHTML = `<div style="line-height:1.9;"><div>Inventaire #${inv.id}</div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Auteur : ${escapeHtml(inv.auteur)}</div><hr><div>Actifs : ${produitsActifs}</div><div>Controles : ${nbControles} / ${produitsActifs}</div><div>Avancement : ${pourcentage}%</div><div>Ecarts : ${nbEcarts}</div><div>Pertes : ${nombre(pertes)} Fc</div><div>Surplus : ${nombre(surplus)} Fc</div><div style="margin-top:12px;height:14px;background:#e5e7eb;border-radius:8px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
         }
 
         async function chargerHistoriqueInventaires() {
@@ -1340,6 +1482,7 @@ let SUPABASE_URL = "";
             }
             remplirSelectCategories();
             renderProductCategoriesSettings();
+            renderSeuilsStockParCategorie();
             renderCatalogueCategoryFilters();
             renderAssistantCategoryFilters();
         }
@@ -1515,56 +1658,161 @@ let SUPABASE_URL = "";
             const payload={p_type:document.getElementById('cash-entry-type').value,p_montant:amount,p_mode:'ESPECES',p_motif:document.getElementById('cash-entry-label').value||'',p_assistant:utilisateurConnecte?.nom||'Système'};
             try{if(!reseauDisponible()){await enqueueOfflineOperation('CAISSE',payload);fermerMouvementCaisse();alert('Mouvement de caisse enregistré hors-ligne.');return;} const {error}=await dbCloud.rpc('enregistrer_mouvement_caisse',payload);if(error)throw error;fermerMouvementCaisse();await chargerFinanceDashboard();alert('Mouvement de caisse enregistré.')}catch(e){alert('Erreur caisse : '+e.message)}
         }
-        function ouvrirPaiementCredit(){remplirClientsVente();const m=document.getElementById('credit-payment-modal');if(m)m.style.display='block';actualiserDetteCreditSelectionnee()}
+        function ouvrirPaiementCredit(){remplirClientsVente();document.getElementById('credit-payment-modal').style.display='block'}
         function fermerPaiementCredit(){document.getElementById('credit-payment-modal').style.display='none'}
-        async function actualiserDetteCreditSelectionnee(){
-            const cid=Number(document.getElementById('credit-client-id')?.value||0), hint=document.getElementById('credit-payment-debt-hint');
-            if(!hint)return; if(!cid){hint.textContent='Sélectionnez un client pour voir sa dette.';return;}
-            hint.textContent='Vérification de la dette...';
-            try{
-                const {data,error}=await dbCloud.rpc('get_credit_ledger',{p_client_id:cid}); if(error)throw error;
-                const rows=Array.isArray(data)?data:[]; const total=rows.reduce((s,x)=>s+Number(x.reste||0),0);
-                const active=rows.filter(x=>Number(x.reste||0)>0);
-                hint.innerHTML=total>0?`Dette restante : <b>${total.toLocaleString('fr-FR')} Fc</b> · ${active.length} vente(s) à crédit`:'Aucune dette restante pour ce client.';
-                const amount=document.getElementById('credit-payment-amount'); if(amount&&total>0)amount.max=total;
-            }catch(e){hint.textContent='Impossible de calculer la dette actuellement.';console.warn('Crédit:',e.message)}
-        }
         async function enregistrerPaiementCredit(){
             const cid=Number(document.getElementById('credit-client-id').value||0), amount=Number(document.getElementById('credit-payment-amount').value||0); if(!cid||amount<=0){alert('Client et montant obligatoires.');return}
             const payload={p_client_id:cid,p_montant:amount,p_mode:'ESPECES',p_observation:document.getElementById('credit-payment-note').value||'',p_assistant:utilisateurConnecte?.nom||'Système'};
-            try{if(!reseauDisponible()){await enqueueOfflineOperation('PAIEMENT_CREDIT',payload);fermerPaiementCredit();alert('Paiement de crédit enregistré hors-ligne. Il sera rattaché à la dette lors de la synchronisation.');return;} const {data,error}=await dbCloud.rpc('enregistrer_paiement_credit',payload);if(error)throw error;fermerPaiementCredit();await chargerFinanceDashboard();alert('Paiement enregistré et rattaché à la dette d’origine.');}catch(e){alert('Erreur paiement : '+e.message)}
+            try{if(!reseauDisponible()){await enqueueOfflineOperation('PAIEMENT_CREDIT',payload);fermerPaiementCredit();alert('Paiement de crédit enregistré hors-ligne.');return;} const {error}=await dbCloud.rpc('enregistrer_paiement_credit',payload);if(error)throw error;fermerPaiementCredit();await chargerFinanceDashboard();alert('Paiement enregistré.')}catch(e){alert('Erreur paiement : '+e.message)}
         }
 
+        function obtenirPeriodeFinance(mode){
+            const now=new Date();
+            const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+            let debut=new Date(today), fin=new Date(today); fin.setHours(23,59,59,999);
+            if(mode==='yesterday'){
+                debut.setDate(debut.getDate()-1); fin=new Date(debut); fin.setHours(23,59,59,999);
+            } else if(mode==='week'){
+                const jour=(today.getDay()+6)%7; debut.setDate(debut.getDate()-jour);
+            } else if(mode==='month'){
+                debut=new Date(today.getFullYear(),today.getMonth(),1);
+            } else if(mode==='custom'){
+                const d=document.getElementById('finance-date-debut')?.value||'';
+                const f=document.getElementById('finance-date-fin')?.value||'';
+                if(!d||!f) throw new Error('Sélectionnez les deux dates de la période personnalisée.');
+                if(d>f) throw new Error('La date de début doit être antérieure ou égale à la date de fin.');
+                debut=new Date(d+'T00:00:00'); fin=new Date(f+'T23:59:59.999');
+            }
+            return {mode,debut:dateLocaleISO(debut),fin:dateLocaleISO(fin)};
+        }
         function lirePeriodeFinance(){
-            const debut=document.getElementById('finance-date-debut')?.value||'';
-            const fin=document.getElementById('finance-date-fin')?.value||'';
-            if((debut&&!fin)||(!debut&&fin)) throw new Error('Sélectionnez les deux dates pour un audit personnalisé.');
-            if(debut&&fin&&debut>fin) throw new Error('La date de début doit être antérieure ou égale à la date de fin.');
-            return {debut,fin};
+            const mode=window.financePeriodeMode||'today';
+            return obtenirPeriodeFinance(mode);
+        }
+        function libellePeriodeFinance(p){
+            const labels={today:"Aujourd'hui",yesterday:'Hier',week:'Cette semaine',month:'Ce mois',custom:`Du ${p.debut} au ${p.fin}`};
+            return labels[p.mode]||`${p.debut} → ${p.fin}`;
+        }
+        function initialiserPeriodeFinance(){
+            if(!window.financePeriodeMode)window.financePeriodeMode='today';
+            let p;
+            if(window.financePeriodeMode==='custom' && document.getElementById('finance-date-debut')?.value && document.getElementById('finance-date-fin')?.value) p=obtenirPeriodeFinance('custom');
+            else p=obtenirPeriodeFinance(window.financePeriodeMode==='custom'?'today':window.financePeriodeMode);
+            const d=document.getElementById('finance-date-debut'),f=document.getElementById('finance-date-fin');
+            if(d&&!d.value)d.value=p.debut; if(f&&!f.value)f.value=p.fin;
+            document.querySelectorAll('.finance-period-btn').forEach(b=>b.classList.toggle('active',b.dataset.period===window.financePeriodeMode));
+            const box=document.getElementById('finance-custom-dates'); if(box)box.style.display=window.financePeriodeMode==='custom'?'grid':'none';
+            const label=document.getElementById('finance-period-label'); if(label)label.textContent=libellePeriodeFinance(window.financePeriodeMode==='custom' && d?.value && f?.value ? {mode:'custom',debut:d.value,fin:f.value} : p);
+        }
+        function setFinancePeriod(mode){
+            window.financePeriodeMode=mode;
+            if(mode==='custom'){
+                const today=dateLocaleISO(new Date());
+                const d=document.getElementById('finance-date-debut'),f=document.getElementById('finance-date-fin');
+                if(d&&!d.value)d.value=today; if(f&&!f.value)f.value=today;
+                initialiserPeriodeFinance();
+                return;
+            }
+            initialiserPeriodeFinance();
+            chargerFinanceDashboard();
+        }
+        function appliquerPeriodeFinanceCustom(){
+            try{window.financePeriodeMode='custom'; initialiserPeriodeFinance(); chargerFinanceDashboard();}catch(e){alert(e.message)}
         }
         async function appliquerAuditFinance(){
-            try{ lirePeriodeFinance(); await chargerFinanceDashboard(); await chargerAnalyseVentes('custom'); }catch(e){alert(e.message)}
+            try{appliquerPeriodeFinanceCustom();}catch(e){alert(e.message)}
         }
         async function chargerFinanceDashboard(){
-            if(!dbCloud)return; const k=document.getElementById('finance-kpi-grid'); if(k)k.innerHTML='<div class="card">Chargement des indicateurs...</div>';
+            if(!dbCloud)return;
+            const k=document.getElementById('finance-kpi-grid'), summary=document.getElementById('finance-period-summary'), byAssistant=document.getElementById('finance-assistant-summary'), briefing=document.getElementById('pharmasys-briefing');
+            if(k)k.innerHTML='<div class="card">Chargement des indicateurs...</div>';
+            if(summary)summary.innerHTML='<div style="color:#64748b;">Calcul financier sécurisé en cours...</div>';
+            if(briefing)briefing.innerHTML='<span style="color:#64748b;">Préparation du briefing PharmaSys...</span>';
             try{
+                initialiserPeriodeFinance();
                 const periode=lirePeriodeFinance();
-                let tq=dbCloud.from('tickets').select('*').eq('statut','VALIDE').limit(PERF_LIMITS.financeTickets);
-                let pq=dbCloud.from('paiements').select('*').limit(PERF_LIMITS.financePayments);
-                let cq=dbCloud.from('mouvements_caisse').select('*').order('created_at',{ascending:false}).limit(PERF_LIMITS.cash);
-                if(periode.debut){tq=tq.gte('date',periode.debut).lte('date',periode.fin);const finIso=periode.fin+'T23:59:59';pq=pq.gte('created_at',periode.debut+'T00:00:00').lte('created_at',finIso);cq=cq.gte('created_at',periode.debut+'T00:00:00').lte('created_at',finIso);}
-                const [tRes,pRes,cRes]=await Promise.all([tq,pq,cq]);
-                if(tRes.error)throw tRes.error; if(pRes.error)throw pRes.error; if(cRes.error)throw cRes.error;
-                financeTicketsCache=tRes.data||[]; financePaymentsCache=pRes.data||[]; financeCashCache=cRes.data||[];
-                const ca=financeTicketsCache.reduce((s,t)=>s+nombre(t.montant_total),0), marge=financeTicketsCache.reduce((s,t)=>s+nombre(t.benefice_total),0), n=financeTicketsCache.length, panier=n?ca/n:0;
-                const stockValue=inventaire.filter(p=>p.actif!==false).reduce((s,p)=>s+nombre(p.stock)*nombre(p.pua),0), credit=financeTicketsCache.reduce((s,t)=>s+nombre(t.montant_credit),0)-financePaymentsCache.filter(p=>p.ticket_id==null&&p.client_id).reduce((s,p)=>s+nombre(p.montant),0);
-                const crit=inventaire.filter(p=>p.actif!==false&&stockEstCritique(p.stock, p.categorie)).length, exp=inventaire.filter(p=>p.actif!==false&&p.peremption&&((new Date(p.peremption)-new Date())/86400000)<=90).length;
-                const margePct=ca?marge/ca*100:0;
-                if(k)k.innerHTML=[['💰 CA net',ca.toFixed(0)+' Fc'],['📈 Marge brute',marge.toFixed(0)+' Fc'],['%',margePct.toFixed(1)+' %'],['🧾 Tickets',n],['🛒 Panier moyen',panier.toFixed(0)+' Fc'],['📦 Stock immobilisé',stockValue.toFixed(0)+' Fc'],['💳 Crédits',Math.max(0,credit).toFixed(0)+' Fc'],['🔴 Ruptures',crit],['⏳ Péremptions <90j',exp]].map(x=>`<div class="card" style="margin:0;text-align:center;background:#fff;"><div style="font-size:.72rem;color:#64748b;font-weight:700;">${x[0]}</div><div style="font-size:1.25rem;font-weight:800;margin-top:5px;">${x[1]}</div></div>`).join('');
-                renderCashDashboard(); renderCreditDashboard(); chargerCreditsClients(); chargerDepensesAdmin(); renderBriefing(); renderSmartReorder(); renderForecast(); renderAnomalies(); chargerTopsAvances('ventes');
-            }catch(e){console.error(e);if(k)k.innerHTML='<div class="card" style="color:#b91c1c;">Impossible de charger les finances : '+e.message+'</div>'}
+                // L'historique des tickets est strictement aligné sur le filtre Finance.
+                // On le charge en parallèle pour ne pas ralentir les KPI.
+                chargerTickets(periode).catch(e => console.warn("Historique tickets :", e));
+                const now=new Date();
+                const fin7=dateLocaleISO(now);
+                const debut7Date=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+                debut7Date.setDate(debut7Date.getDate()-6);
+                const debut7=dateLocaleISO(debut7Date);
+                // Deux agrégations serveur légères en parallèle : la période choisie + le briefing 7 jours.
+                // Aucun historique complet n'est téléchargé dans le navigateur.
+                const [periodRes, briefingRes]=await Promise.all([
+                    dbCloud.rpc('get_finance_period_summary',{p_date_debut:periode.debut,p_date_fin:periode.fin}),
+                    dbCloud.rpc('get_finance_period_summary',{p_date_debut:debut7,p_date_fin:fin7})
+                ]);
+                if(periodRes.error)throw periodRes.error;
+                if(briefingRes.error)throw briefingRes.error;
+                const d=periodRes.data||{};
+                const briefingData=briefingRes.data||{};
+                const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+                const ca=nombre(d.ventes_totales), marge=nombre(d.marge_brute), credit=nombre(d.dettes_creees), dep=nombre(d.depenses), net=nombre(d.net_encaisse_ajuste), beneficeApresDepenses=marge-dep, margePct=ca?marge/ca*100:0;
+                const tickets=Number(d.tickets||0), panier=tickets?ca/tickets:0;
+                const stockValue=inventaire.filter(p=>p.actif!==false).reduce((s,p)=>s+nombre(p.stock)*nombre(p.pua),0);
+                const crit=inventaire.filter(p=>p.actif!==false&&stockEstCritique(p.stock,p.categorie)).length;
+                const exp=inventaire.filter(p=>p.actif!==false&&p.peremption&&((new Date(p.peremption)-new Date())/86400000)<=90).length;
+                renderBriefingFromSummary(briefingData);
+                if(k)k.innerHTML=[['💰 Ventes totales',money(ca)],['💚 Bénéfice brut',money(marge)],['📉 Bénéfice après dépenses (estimé)',money(beneficeApresDepenses)],['%',margePct.toFixed(1)+' %'],['🧾 Tickets',tickets],['🛒 Panier moyen',money(panier)],['📦 Stock immobilisé',money(stockValue)],['💳 Dettes',money(credit)],['💸 Dépenses',money(dep)],['💵 Net encaissé ajusté',money(net)],['🔴 Ruptures',crit],['⏳ Péremptions <90j',exp]].map(x=>`<div class="card" style="margin:0;text-align:center;background:#fff;"><div style="font-size:.72rem;color:#64748b;font-weight:700;">${x[0]}</div><div style="font-size:1.15rem;font-weight:800;margin-top:5px;">${x[1]}</div></div>`).join('');
+                if(summary)summary.innerHTML=`<div style="font-size:.82rem;color:#64748b;margin-bottom:8px;">${libellePeriodeFinance(periode)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"><div style="padding:10px;background:white;border-radius:8px;"><small>Ventes totales</small><br><b>${money(ca)}</b></div><div style="padding:10px;background:#dcfce7;border-radius:8px;"><small>Bénéfice brut</small><br><b style="color:#166534;">${money(marge)}</b></div><div style="padding:10px;background:#f0fdf4;border-radius:8px;"><small>Bénéfice après dépenses (estimé)</small><br><b style="color:${beneficeApresDepenses<0?'#b91c1c':'#166534'};">${money(beneficeApresDepenses)}</b><br><small style="color:#64748b;">Marge brute − dépenses de la période</small></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dettes créées</small><br><b style="color:#b45309;">${money(credit)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dépenses</small><br><b style="color:#b45309;">${money(dep)}</b></div><div style="padding:10px;background:#dcfce7;border-radius:8px;"><small>Net / encaissé ajusté</small><br><b style="color:#166534;font-size:1.1rem;">${money(net)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Règlements de crédits</small><br><b>${money(d.reglements_credits)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dette restante</small><br><b>${money(d.dette_restante)}</b></div></div>`;
+                const rows=Array.isArray(d.assistants)?d.assistants:[];
+                if(byAssistant)byAssistant.innerHTML=rows.length?`<b>Performance par assistant</b><div style="margin-top:6px;overflow:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="text-align:left;padding:6px;">Assistant</th><th style="padding:6px;">Ventes</th><th style="padding:6px;">Dettes</th><th style="padding:6px;">Dépenses</th><th style="padding:6px;">Net</th></tr></thead><tbody>${rows.map(a=>`<tr><td style="padding:6px;border-top:1px solid #e2e8f0;">${a.assistant||'Système'}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;">${money(a.ventes)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;">${money(a.dettes)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;">${money(a.depenses)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;font-weight:700;">${money(a.net)}</td></tr>`).join('')}</tbody></table></div>`:'<span style="color:#64748b;">Aucune vente sur cette période.</span>';
+                // Cache léger pour les widgets déjà présents, sans déclencher de nouvelles requêtes lourdes.
+                financeTicketsCache=[]; financePaymentsCache=[]; financeCashCache=[];
+                renderCreditDashboardFromSummary(d);
+                renderExpensesFromSummary(d);
+                renderCashDashboardFromSummary(d);
+            }catch(e){console.error(e);if(k)k.innerHTML='<div class="card" style="color:#b91c1c;">Impossible de charger les finances : '+e.message+'</div>';if(summary)summary.innerHTML='<span style="color:#b91c1c;">'+e.message+'</span>'}
         }
-
+        async function chargerJournalAuditPharmaSys(){
+            const el=document.getElementById('pharmasys-audit-log');
+            if(!el)return;
+            if(!dbCloud){el.textContent='Connexion indisponible.';return;}
+            el.innerHTML='<span style="color:#64748b;">Chargement du journal...</span>';
+            try{
+                const {data,error}=await dbCloud.from('journal_audit_pharmasys').select('created_at,actor_user_id,actor_role,action,entity_type,entity_id,ticket_id,reason,before_data,after_data').order('created_at',{ascending:false}).limit(40);
+                if(error)throw error;
+                const rows=Array.isArray(data)?data:[];
+                if(!rows.length){el.innerHTML='<span style="color:#64748b;">Aucun événement enregistré pour le moment.</span>';return;}
+                const safe=v=>escapeHtml(String(v??'—'));
+                el.innerHTML='<div style="overflow:auto;max-height:320px;"><table style="width:100%;border-collapse:collapse;font-size:.8rem;"><thead><tr><th style="text-align:left;padding:6px;">Date</th><th style="text-align:left;padding:6px;">Action</th><th style="text-align:left;padding:6px;">Ticket / ligne</th><th style="text-align:left;padding:6px;">Acteur</th><th style="text-align:left;padding:6px;">Détail</th></tr></thead><tbody>'+rows.map(r=>'<tr><td style="padding:6px;border-top:1px solid #e2e8f0;white-space:nowrap;">'+safe(new Date(r.created_at).toLocaleString('fr-FR'))+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe(r.action)+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe(r.ticket_id||r.entity_id)+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe((r.actor_role||'—')+' #'+(r.actor_user_id??'—'))+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe(r.reason||'Opération enregistrée')+'</td></tr>').join('')+'</tbody></table></div>';
+            }catch(e){console.error('Journal audit PharmaSys:',e);el.innerHTML='<span style="color:#b91c1c;">Journal indisponible : '+escapeHtml(e.message||String(e))+'</span>';}
+        }
+        function renderCashDashboardFromSummary(d){
+            const el=document.getElementById('cash-dashboard'); if(!el)return;
+            const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+            el.innerHTML=`<div style="font-size:1.5rem;font-weight:800;">Solde net caisse période : ${money(d.caisse_solde)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px;"><div style="background:#f0fdf4;padding:9px;border-radius:8px;"><b>Entrées</b><br>${money(d.caisse_entrees)}</div><div style="background:#fff7ed;padding:9px;border-radius:8px;"><b>Sorties</b><br>${money(d.caisse_sorties)}</div></div>`;
+        }
+        function renderCreditDashboardFromSummary(d){
+            const el=document.getElementById('credit-dashboard'); if(!el)return;
+            const rows=Array.isArray(d.credit_clients)?d.credit_clients:[];
+            const total=rows.reduce((s,x)=>s+nombre(x.solde),0);
+            el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>${rows.length} débiteur(s) — ${total.toLocaleString('fr-FR')} Fc</b><button class="btn-secondary" style="width:auto;" onclick="ouvrirAuditCredit()">🔎 Voir la traçabilité</button></div><div style="margin-top:8px;">${rows.slice(0,20).map(x=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;"><span>${x.client_nom||('Client #'+x.client_id)}<br><small>Assistant(s) vendeur(s) : ${x.assistants||'—'}</small></span><b>${nombre(x.solde).toLocaleString('fr-FR')} Fc</b></div>`).join('')||'<p>Aucun crédit en cours.</p>'}</div>`;
+        }
+        function fermerAuditCredit(){const m=document.getElementById('credit-audit-modal');if(m)m.style.display='none'}
+        async function ouvrirAuditCredit(){
+            const m=document.getElementById('credit-audit-modal'), el=document.getElementById('credit-audit-content'); if(m)m.style.display='block'; if(!el)return; el.innerHTML='<div style="color:#64748b;">Chargement de la traçabilité...</div>';
+            try{
+                const {data,error}=await dbCloud.rpc('get_credit_ledger',{p_client_id:null}); if(error)throw error; const rows=Array.isArray(data)?data:[];
+                const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+                el.innerHTML=rows.length?`<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;font-size:.84rem;"><thead><tr><th style="text-align:left;padding:7px;border-bottom:1px solid #ddd;">Client</th><th style="padding:7px;border-bottom:1px solid #ddd;">Vente</th><th style="padding:7px;border-bottom:1px solid #ddd;">Assistant vendeur</th><th style="padding:7px;border-bottom:1px solid #ddd;">Crédit</th><th style="padding:7px;border-bottom:1px solid #ddd;">Réglé</th><th style="padding:7px;border-bottom:1px solid #ddd;">Reste</th></tr></thead><tbody>${rows.map(r=>`<tr><td style="padding:7px;border-bottom:1px solid #eee;">${r.client_nom||'—'}</td><td style="padding:7px;border-bottom:1px solid #eee;text-align:center;">${r.ticket_id}<br><small>${r.date_vente||''}</small></td><td style="padding:7px;border-bottom:1px solid #eee;">${r.assistant||'Système'}</td><td style="padding:7px;border-bottom:1px solid #eee;text-align:right;">${money(r.montant_credit)}</td><td style="padding:7px;border-bottom:1px solid #eee;text-align:right;">${money(r.regle)}</td><td style="padding:7px;border-bottom:1px solid #eee;text-align:right;font-weight:800;">${money(r.reste)}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#64748b;">Aucune vente à crédit.</p>';
+            }catch(e){el.innerHTML=`<div style="color:#b91c1c;">Impossible de charger la traçabilité : ${e.message}</div>`}
+        }
+        function renderExpensesFromSummary(d){
+            const summary=document.getElementById('admin-expenses-summary'),list=document.getElementById('admin-expenses-list');
+            const rows=Array.isArray(d.depenses_detail)?d.depenses_detail:[];
+            const total=nombre(d.depenses);
+            if(summary)summary.innerHTML=`<b>${total.toLocaleString('fr-FR')} Fc</b> · ${rows.length} écriture(s) sur la période`;
+            if(list)list.innerHTML=rows.slice(0,100).map(x=>`<div style="padding:8px;border-bottom:1px solid #fed7aa;display:flex;justify-content:space-between;gap:8px;"><div><b>${x.motif||'Dépense'}</b><br><small>${x.date||''} · ${x.assistant||'Système'}</small></div><b style="color:#b45309;">-${nombre(x.montant).toLocaleString('fr-FR')} Fc</b></div>`).join('')||'<p style="color:#718096;text-align:center;">Aucune dépense sur la période.</p>';
+        }
+        async function chargerAnalyseFinanceActuelle(){
+            const mode=window.financePeriodeMode||'today';
+            const map={today:'today',yesterday:'yesterday',week:'semaine',month:'mois',custom:'custom'};
+            await chargerAnalyseVentes(map[mode]||'today');
+        }
         function renderCashDashboard(){
             const el=document.getElementById('cash-dashboard'); if(!el)return;
             const total=financeCashCache.reduce((s,m)=>s+(m.type==='ENTREE'?1:-1)*nombre(m.montant),0);
@@ -1616,7 +1864,7 @@ let SUPABASE_URL = "";
             try{const {data,error}=await dbCloud.from('mouvements_caisse').select('*').order('created_at',{ascending:false}).limit(PERF_LIMITS.cash);if(error)throw error;financeCashCache=fluxVisiblesPourUtilisateur(data||[]);perfCache.cash=financeCashCache;perfCache.cashAt=Date.now();if(typeof renderMouvementsCaisse==='function')renderMouvementsCaisse();}catch(e){console.warn('Chargement mouvements caisse:',e);}
         }
 
-        function renderMouvementsCaisse(){
+        async function renderMouvementsCaisse(){
             const el=document.getElementById('shared-liste-mouvements-caisse'); if(!el)return;
             const filtre=(document.getElementById('filter-mouvements')?.value||'').toLowerCase().trim();
             let arr=mouvementsDansPeriode(mouvementsCaisseCache);
@@ -1625,23 +1873,68 @@ let SUPABASE_URL = "";
             const sol=arr.reduce((s,m)=>s+(m.type==='ENTREE'?1:-1)*nombre(m.montant),0);
             if(k)k.innerHTML=`Caisse<b>${sol.toFixed(0)} Fc</b>`;
             const r=document.getElementById('movement-kpi-refunds');
-            const x=arr.filter(m=>m.nature==='REMBOURSEMENT').reduce((s,m)=>s+nombre(m.montant),0);
-            if(r)r.innerHTML=`Remboursements<b>${x.toFixed(0)} Fc</b>`;
+            const x=arr.filter(m=>m.nature==='REMBOURSEMENT' && m.type==='SORTIE').reduce((s,m)=>s+nombre(m.montant),0);
+            if(r)r.innerHTML=`Remboursements<b>${x.toLocaleString('fr-FR')} Fc</b>`;
+            const b=document.getElementById('movement-kpi-benefit');
+            if(b)b.innerHTML='Bénéfice<b>Chargement…</b>';
+            try{
+                const {debut,fin}=periodeMouvements();
+                const d0=dateLocaleISO(debut), d1=dateLocaleISO(fin);
+                const {data,error}=await dbCloud.rpc('get_finance_period_summary',{p_date_debut:d0,p_date_fin:d1});
+                if(error)throw error;
+                if(b)b.innerHTML=`Bénéfice<b>${nombre(data?.marge_brute).toLocaleString('fr-FR')} Fc</b>`;
+                if(k)k.innerHTML=`Caisse<b>${(nombre(data?.caisse_entrees)-nombre(data?.caisse_sorties)).toLocaleString('fr-FR')} Fc</b>`;
+                // Récupération dédiée des remboursements : ne pas dépendre du cache
+                // filtré de l'historique, qui peut masquer les écritures d'un autre rôle.
+                const finExclusive=new Date(fin); finExclusive.setDate(finExclusive.getDate()+1);
+                const refundRes=await dbCloud.from('mouvements_caisse').select('montant,type,nature,created_at')
+                  .eq('nature','REMBOURSEMENT').eq('type','SORTIE')
+                  .gte('created_at',debut.toISOString()).lt('created_at',finExclusive.toISOString());
+                if(!refundRes.error){
+                  const totalRembourse= (refundRes.data||[]).reduce((s,m)=>s+nombre(m.montant),0);
+                  if(r)r.innerHTML=`Remboursements<b>${totalRembourse.toLocaleString('fr-FR')} Fc</b>`;
+                }
+            }catch(e){if(b)b.innerHTML='Bénéfice<b>Indisponible</b>';console.warn('KPI bénéfice flux:',e);}
             if(!arr.length){el.innerHTML='<p style="text-align:center;color:#718096;">Aucun mouvement financier sur cette période.</p>';return;}
             el.innerHTML=arr.map(m=>{const entree=m.type==='ENTREE';const nature=m.nature||'MANUEL';return `<div class="list-item" style="background:#f8fafc;border-left:4px solid ${entree?'#16a34a':'#dc2626'};padding:9px 12px;margin-bottom:6px;border-radius:6px;font-size:.85rem;"><div><b>${entree?'+':'-'}${nombre(m.montant)} Fc</b> · ${m.mode||'ESPECES'} · <span style="font-weight:700;">${nature}</span><br><small>${m.created_at?new Date(m.created_at).toLocaleString('fr-FR'):''} · ${m.assistant||'Système'}</small><br><span>${m.motif||''}</span>${m.ticket_id?`<br><small>Ticket : ${m.ticket_id}</small>`:''}${m.reference_id?` · <small>Réf : ${m.reference_id}</small>`:''}</div></div>`}).join('');
         }
-        async function chargerTopsAvances(type){const el=document.getElementById('advanced-tops');if(!el)return;const lines={};financeTicketsCache.forEach(t=>{});try{const {data,error}=await dbCloud.from('ticket_lignes').select('*').eq('statut','VALIDE');if(error)throw error;const now=Date.now(), agg={};(data||[]).forEach(l=>{const id=l.produit_id;if(!agg[id])agg[id]={nom:l.nom,qte:0,ca:0,marge:0};agg[id].qte+=nombre(l.quantite);agg[id].ca+=nombre(l.total);agg[id].marge+=nombre(l.profit)});let arr=Object.values(agg);if(type==='rentabilite')arr.sort((a,b)=>b.marge-a.marge);else if(type==='categories'){const cats={};(data||[]).forEach(l=>{const prod=inventaire.find(p=>String(p.id)===String(l.produit_id));const c=prod?.categorie||'Non classé';if(!cats[c])cats[c]={nom:c,qte:0,ca:0,marge:0};cats[c].qte+=nombre(l.quantite);cats[c].ca+=nombre(l.total);cats[c].marge+=nombre(l.profit)});arr=Object.values(cats).sort((a,b)=>b.ca-a.ca)}else if(type==='dormants')arr=inventaire.filter(p=>p.actif!==false).map(p=>{const a=agg[p.id]||{qte:0,ca:0,marge:0};return{nom:p.nom,qte:a.qte,ca:a.ca,marge:a.marge,stock:nombre(p.stock),immobilise:nombre(p.stock)*nombre(p.pua)}}).filter(x=>x.qte===0||x.stock>10).sort((a,b)=>(b.immobilise-a.immobilise));else arr.sort((a,b)=>b.qte-a.qte);arr=arr.slice(0,10);el.innerHTML=arr.length?`<table class="table"><thead><tr><th>#</th><th>Produit</th><th>Qté</th><th>CA</th><th>Marge</th>${type==='dormants'?'<th>Immobilisé</th>':''}</tr></thead><tbody>${arr.map((x,i)=>`<tr><td>${i+1}</td><td><b>${x.nom}</b></td><td>${x.qte.toFixed(0)}</td><td>${x.ca.toFixed(0)} Fc</td><td>${x.marge.toFixed(0)} Fc</td>${type==='dormants'?`<td>${x.immobilise.toFixed(0)} Fc</td>`:''}</tr>`).join('')}</tbody></table>`:'<p>Aucune donnée.</p>';renderMarginMatrix(agg)}catch(e){el.innerHTML='<p style="color:#b91c1c;">Erreur tops : '+e.message+'</p>'}}
+        let topsAvancesLimite=10, topsAvancesType='ventes', topsDormantJours=90;function changerJoursDormants(v){topsDormantJours=Number(v)||90;chargerTopsAvances('dormants')}function changerLimiteTops(v){topsAvancesLimite=Number(v)||10;chargerTopsAvances(topsAvancesType)}function selecteurLimiteTops(total,shown){return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><small style="color:#64748b;">${shown} affiché(s) sur ${total}</small>${topsAvancesType==='dormants'?`<label style="font-size:.85rem;">Sans vente depuis : <select onchange="changerJoursDormants(this.value)" style="width:auto;display:inline-block;padding:4px 8px;">${[30,60,90,180].map(n=>`<option value="${n}"${n===topsDormantJours?' selected':''}>${n} j</option>`).join('')}</select></label>`:''}<label style="font-size:.85rem;">Afficher : <select onchange="changerLimiteTops(this.value)" style="width:auto;display:inline-block;padding:4px 8px;">${[10,25,50,100].map(n=>`<option value="${n}"${n===topsAvancesLimite?' selected':''}>${n}</option>`).join('')}</select></label></div>`}
+        async function chargerTopsAvances(type){type=type||topsAvancesType;topsAvancesType=type;const el=document.getElementById('advanced-tops');if(!el)return;const lines={};financeTicketsCache.forEach(t=>{});try{const data=await lireToutesLesLignes(()=>dbCloud.from('ticket_lignes').select('*').eq('statut','VALIDE').order('id',{ascending:true}));const now=Date.now(), agg={};(data||[]).forEach(l=>{const id=l.produit_id;if(!agg[id])agg[id]={nom:l.nom,qte:0,ca:0,marge:0};agg[id].qte+=nombre(l.quantite);agg[id].ca+=nombre(l.total);agg[id].marge+=nombre(l.profit)});let arr=Object.values(agg);if(type==='rentabilite')arr.sort((a,b)=>b.marge-a.marge);else if(type==='categories'){const cats={};(data||[]).forEach(l=>{const prod=inventaire.find(p=>String(p.id)===String(l.produit_id));const c=prod?.categorie||'Non classé';if(!cats[c])cats[c]={nom:c,qte:0,ca:0,marge:0};cats[c].qte+=nombre(l.quantite);cats[c].ca+=nombre(l.total);cats[c].marge+=nombre(l.profit)});arr=Object.values(cats).sort((a,b)=>b.ca-a.ca)}else if(type==='dormants'){const coupure=Date.now()-topsDormantJours*86400000;const vendus=new Set((data||[]).filter(l=>new Date(l.created_at).getTime()>=coupure).map(l=>String(l.produit_id)));arr=inventaire.filter(p=>p.actif!==false&&nombre(p.stock)>0&&!vendus.has(String(p.id))).map(p=>({nom:p.nom,stock:nombre(p.stock),immobilise:nombre(p.stock)*nombre(p.pua)})).sort((a,b)=>b.immobilise-a.immobilise)}else arr.sort((a,b)=>b.qte-a.qte);const totalTops=arr.length;arr=arr.slice(0,topsAvancesLimite);el.innerHTML=arr.length?`${selecteurLimiteTops(totalTops,arr.length)}<div style="max-height:70vh;overflow:auto;"><table class="table"><thead><tr><th>#</th><th>Produit</th>${type==='dormants'?'<th>Stock</th><th>Immobilisé</th>':'<th>Qté</th><th>CA</th><th>Marge</th>'}</tr></thead><tbody>${arr.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.nom)}</b></td>${type==='dormants'?`<td>${x.stock}</td><td>${x.immobilise.toFixed(0)} Fc</td>`:`<td>${x.qte.toFixed(0)}</td><td>${x.ca.toFixed(0)} Fc</td><td>${x.marge.toFixed(0)} Fc</td>`}</tr>`).join('')}</tbody></table></div>`:'<p>Aucune donnée.</p>';renderMarginMatrix(agg)}catch(e){el.innerHTML='<p style="color:#b91c1c;">Erreur tops : '+e.message+'</p>'}}
         function renderMarginMatrix(agg){const el=document.getElementById('sales-margin-matrix');if(!el)return;const arr=Object.values(agg);const avgQ=arr.length?arr.reduce((s,x)=>s+x.qte,0)/arr.length:0;const avgM=arr.length?arr.reduce((s,x)=>s+x.marge,0)/arr.length:0;const buckets=[['⭐ Stars',arr.filter(x=>x.qte>=avgQ&&x.marge>=avgM)],['📦 Volume',arr.filter(x=>x.qte>=avgQ&&x.marge<avgM)],['💎 Opportunités',arr.filter(x=>x.qte<avgQ&&x.marge>=avgM)],['🐌 Dormants',arr.filter(x=>x.qte<avgQ&&x.marge<avgM)]];el.innerHTML='<h4>Matrice ventes × marge</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">'+buckets.map(b=>`<div style="background:#f8fafc;border-radius:10px;padding:10px;"><b>${b[0]}</b><br><small>${b[1].slice(0,5).map(x=>x.nom).join(', ')||'—'}</small></div>`).join('')+'</div>'}
         function renderCreditDashboard(){const el=document.getElementById('credit-dashboard');if(!el)return;const debts={};financeTicketsCache.forEach(t=>{if(nombre(t.montant_credit)>0&&t.client_id)debts[t.client_id]=(debts[t.client_id]||0)+nombre(t.montant_credit)});financePaymentsCache.forEach(p=>{if(p.client_id)debts[p.client_id]=(debts[p.client_id]||0)-nombre(p.montant)});const arr=Object.entries(debts).map(([id,d])=>({client:clients.find(c=>String(c.id)===id)?.nom||('Client #'+id),d:Math.max(0,d)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);const total=arr.reduce((s,x)=>s+x.d,0);el.innerHTML=`<b>${arr.length} débiteur(s) — ${total.toFixed(0)} Fc</b><div style="margin-top:8px;">${arr.slice(0,8).map(x=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;"><span>${x.client}</span><b>${x.d.toFixed(0)} Fc</b></div>`).join('')||'<p>Aucun crédit en cours.</p>'}</div>`}
-        function renderBriefing(){const el=document.getElementById('pharmasys-briefing');if(!el)return;const today=new Date();const last7=financeTicketsCache.filter(t=>(today-new Date(t.date))/86400000<=7);const ca7=last7.reduce((s,t)=>s+nombre(t.montant_total),0);const rupt=inventaire.filter(p=>p.actif!==false&&stockEstCritique(p.stock, p.categorie)).length;const exp=inventaire.filter(p=>p.actif!==false&&p.peremption&&((new Date(p.peremption)-today)/86400000)<=30).length;el.innerHTML=`<div style="font-size:.95rem;line-height:1.8;">CA 7 jours : <b>${ca7.toFixed(0)} Fc</b> · ${last7.length} tickets · 🔴 ${rupt} ruptures · ⏳ ${exp} péremptions <30j.<br><b>Priorité :</b> ${rupt? 'traiter les ruptures imminentes':'activité stock stable'}${exp?' puis sécuriser les produits proches de péremption.':''}</div>`}
+        function renderBriefingFromSummary(data){
+            const el=document.getElementById('pharmasys-briefing');
+            if(!el)return;
+            const d=data||{};
+            const ca7=nombre(d.ventes_totales);
+            const tickets7=Number(d.tickets||0);
+            const rupt=inventaire.filter(p=>p.actif!==false&&stockEstCritique(p.stock,p.categorie)).length;
+            const exp=inventaire.filter(p=>p.actif!==false&&p.peremption&&((new Date(p.peremption)-new Date())/86400000)<=30).length;
+            el.innerHTML=`<div style="font-size:.95rem;line-height:1.8;">CA 7 jours : <b>${ca7.toLocaleString('fr-FR')} Fc</b> · ${tickets7} tickets · 🔴 ${rupt} ruptures · ⏳ ${exp} péremptions &lt;30j.<br><b>Priorité :</b> ${rupt?'traiter les ruptures imminentes':'activité stock stable'}${exp?' puis sécuriser les produits proches de péremption.':''}</div>`;
+        }
+        function renderBriefing(){
+            // Compatibilité avec les anciens appels : le briefing n'utilise plus financeTicketsCache.
+            // Il reste volontairement vide tant qu'aucune agrégation serveur n'est disponible.
+            const el=document.getElementById('pharmasys-briefing');
+            if(!el)return;
+            const rupt=inventaire.filter(p=>p.actif!==false&&stockEstCritique(p.stock,p.categorie)).length;
+            const exp=inventaire.filter(p=>p.actif!==false&&p.peremption&&((new Date(p.peremption)-new Date())/86400000)<=30).length;
+            el.innerHTML=`<div style="font-size:.95rem;line-height:1.8;">🔎 Données commerciales 7 jours en cours de préparation · 🔴 ${rupt} ruptures · ⏳ ${exp} péremptions &lt;30j.</div>`;
+        }
         function renderSmartReorder(){const el=document.getElementById('smart-reorder-dashboard');if(!el)return;const since=new Date();since.setDate(since.getDate()-30);const sold={};historiqueVentes.filter(v=>v.statut==='VALIDE'&&new Date(v.date)>=since).forEach(v=>sold[v.produit_id]=(sold[v.produit_id]||0)+nombre(v.quantite));const rec=inventaire.filter(p=>p.actif!==false).map(p=>{const avg=(sold[p.id]||0)/30,lead=5,safety=Math.max(2,avg*2),need=Math.ceil(avg*(lead+7)+safety-nombre(p.stock));return{p,avg,need}}).filter(x=>x.need>0).sort((a,b)=>b.need-a.need).slice(0,10);el.innerHTML=rec.length?'<table class="table"><thead><tr><th>Produit</th><th>Stock</th><th>Conso/j</th><th>Rupture estimée</th><th>Suggestion</th></tr></thead><tbody>'+rec.map(x=>`<tr><td>${x.p.nom}</td><td>${nombre(x.p.stock)}</td><td>${x.avg.toFixed(1)}</td><td>${x.avg>0?(nombre(x.p.stock)/x.avg).toFixed(1)+' j':'—'}</td><td><b>${x.need}</b></td></tr>`).join('')+'</tbody></table>':'<p>Pas de réapprovisionnement urgent selon les 30 derniers jours.</p>'}
         function renderForecast(){const el=document.getElementById('sales-forecast-dashboard');if(!el)return;const days={};financeTicketsCache.forEach(t=>{days[t.date]=(days[t.date]||0)+nombre(t.montant_total)});const vals=Object.values(days);const avg=vals.length?vals.slice(-30).reduce((a,b)=>a+b,0)/Math.min(vals.length,30):0;el.innerHTML=`<h4>📈 Prévision simple</h4><p>CA moyen journalier récent : <b>${avg.toFixed(0)} Fc</b>. Prévision indicative des 7 prochains jours : <b>${(avg*7).toFixed(0)} Fc</b>.</p>`}
         function renderAnomalies(){const c=document.getElementById('cash-anomaly-dashboard'),s=document.getElementById('stock-anomaly-dashboard');if(!c||!s)return;const by={};financeTicketsCache.forEach(t=>{by[t.assistant]=(by[t.assistant]||0)+1});const avg=Object.values(by).length?Object.values(by).reduce((a,b)=>a+b,0)/Object.values(by).length:0;const unusual=Object.entries(by).filter(x=>x[1]>avg*2);const cancels=historiqueVentes.filter(v=>v.statut==='ANNULEE').length;c.innerHTML=`${unusual.length?'<b>⚠️ Activité inhabituelle :</b> '+unusual.map(x=>x[0]+' ('+x[1]+' tickets)').join(', '):'✅ Aucun pic de ventes inhabituel détecté.'}<br>${cancels?'⚠️ '+cancels+' ligne(s) de vente annulée(s) à vérifier.':'✅ Pas d’annulation détectée.'}`;const adj=mouvementsStock.filter(m=>String(m.type).includes('AJUSTEMENT')).reduce((o,m)=>{o[m.produit_id]=(o[m.produit_id]||0)+1;return o},{});const suspects=Object.entries(adj).filter(x=>x[1]>=2).slice(0,8);s.innerHTML='<b>📦 Anomalies stock :</b> '+(suspects.length?suspects.map(x=>(inventaire.find(p=>String(p.id)===x[0])?.nom||x[0])+' — '+x[1]+' ajustements').join('<br>'):'Aucune répétition d’ajustement détectée.')}
 
         async function chargerDepensesAssistant(){
-            if(!dbCloud || !utilisateurConnecte || rolePeutGerer()) return;
             const list=document.getElementById('assistant-expense-list'), summary=document.getElementById('assistant-expense-summary');
-            if(list) list.innerHTML='<p style="color:#64748b;">Chargement...</p>';
+            if(!utilisateurConnecte || rolePeutGerer()) return;
+            if(!dbCloud){
+                if(summary) summary.innerHTML='<span style="color:#64748b;">Connexion indisponible. Les dépenses seront actualisées dès que la connexion sera rétablie.</span>';
+                if(list) list.innerHTML='<p style="color:#718096;text-align:center;">Aucune donnée distante disponible.</p>';
+                return;
+            }
+            if(summary) summary.innerHTML='<span style="color:#64748b;">Actualisation des dépenses...</span>';
+            if(list) list.innerHTML='<p style="color:#64748b;">Actualisation...</p>';
             try{
                 const debut=new Date(); debut.setHours(0,0,0,0);
                 const {data,error}=await dbCloud.from('mouvements_caisse').select('*').eq('nature','DEPENSE').eq('assistant_id',utilisateurConnecte.id).gte('created_at',debut.toISOString()).order('created_at',{ascending:false}).limit(100);
@@ -1697,6 +1990,18 @@ let SUPABASE_URL = "";
                 el.innerHTML=`<b>${rows.length} débiteur(s) — ${total.toLocaleString('fr-FR')} Fc</b><div style="margin-top:8px;">${rows.slice(0,20).map(x=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;"><span>${x.client_nom||('Client #'+x.client_id)}<br><small>${x.telephone||''}</small></span><b>${nombre(x.solde).toLocaleString('fr-FR')} Fc</b></div>`).join('')||'<p>Aucun crédit en cours.</p>'}</div>`;
             }catch(e){console.error(e);}
         }
+        async function chargerHistoriqueTicketsAssistant(){
+            const el=document.getElementById('assistant-sales-history'); if(!el||!dbCloud||!utilisateurConnecte)return;
+            el.innerHTML='<p style="color:#64748b;">Chargement des tickets…</p>';
+            try{
+                let q=dbCloud.from('tickets').select('id,date,heure,assistant,assistant_id,nb_articles,montant_total,statut,mode_paiement').order('created_at',{ascending:false}).limit(100);
+                if(!rolePeutGerer()) q=q.eq('assistant_id',utilisateurConnecte.id);
+                const {data,error}=await q; if(error)throw error;
+                const rows=data||[];
+                el.innerHTML=rows.length?rows.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #e2e8f0;"><div style="min-width:0;"><b>Ticket ${String(t.id)}</b> ${t.statut==='ANNULEE'?'<span style="color:#dc2626;font-weight:700;">ANNULE</span>':''}<br><small>${t.date||''} ${t.heure||''} · ${Number(t.nb_articles||0)} article(s)</small><br><b>${nombre(t.montant_total).toLocaleString('fr-FR')} Fc</b></div><button type="button" style="width:auto;white-space:nowrap;padding:7px 10px;" onclick='afficherTicketDetail(${JSON.stringify(String(t.id))})'>Détail / actions</button></div>`).join(''):'<p style="color:#64748b;">Aucun ticket trouvé.</p>';
+            }catch(e){console.error(e);el.innerHTML='<p style="color:#b91c1c;">Impossible de charger les tickets : '+String(e.message||e)+'</p>';}
+        }
+
         async function chargerMesCredits(){
             if(!dbCloud||!utilisateurConnecte)return;
             const el=document.getElementById('assistant-credit-list');if(!el)return;
@@ -2130,26 +2435,79 @@ let SUPABASE_URL = "";
             const cfg=map[screen]; if(!cfg)return; if(screen==='admin'&&(!utilisateurConnecte||!rolePeutGerer()))return;
             const el=document.getElementById(cfg[0]),nav=document.getElementById(cfg[1]); if(el)el.style.display="block"; if(nav)nav.classList.add("active");
             runAfterPaint(async()=>{
-                if(screen==='assistant'){if(typeof chargerDepensesAssistant==='function')await chargerDepensesAssistant();if(typeof chargerMesCredits==='function')await chargerMesCredits();}
+                if(screen==='assistant'){if(typeof chargerDepensesAssistant==='function')await chargerDepensesAssistant();if(typeof chargerMesCredits==='function')await chargerMesCredits();if(typeof chargerHistoriqueTicketsAssistant==='function')await chargerHistoriqueTicketsAssistant();}
                 else if(screen==='mouvements'){if(typeof renderMouvements==='function')renderMouvements();if(typeof chargerMouvementsCaisse==='function')await chargerMouvementsCaisse();}
                 else if(screen==='reseau'){if(typeof actualiserDiagnosticReseau==='function')actualiserDiagnosticReseau();}
                 else if(screen==='admin'){if(typeof closeAdminSubSection==='function')closeAdminSubSection();if(typeof renderAdminScreen==='function')renderAdminScreen();if(typeof renderTop10Ventes==='function')renderTop10Ventes();}
             });
         }
 
-        async function chargerTickets() {
+        async function chargerTickets(periode = null) {
             if (!dbCloud) return;
-            const { data: tickets, error } = await dbCloud.from("tickets").select("*").order("date", { ascending: false }).order("heure", { ascending: false });
             const container = document.getElementById("admin-sales-log");
             if (!container) return;
-            if (error) {
+
+            // L'historique suit exactement la période active de Finance.
+            // Par défaut, Finance est initialisé sur "Aujourd'hui" : l'historique
+            // affiche donc uniquement les tickets du jour.
+            let p = periode;
+            try {
+                if (!p || !p.debut || !p.fin) {
+                    initialiserPeriodeFinance();
+                    p = lirePeriodeFinance();
+                }
+            } catch (e) {
+                console.warn("Période historique tickets :", e);
+                p = obtenirPeriodeFinance('today');
+            }
+
+            container.innerHTML = `<p style="text-align:center;color:#718096;padding:10px;">Actualisation de l'historique...</p>`;
+
+            let query = dbCloud
+                .from("tickets")
+                .select("*")
+                .gte("date", p.debut)
+                .lte("date", p.fin)
+                .order("date", { ascending: false })
+                .order("heure", { ascending: false });
+
+            // La journée est le cas normal et reste très léger.
+            // Pour une période plus longue, on demande explicitement plusieurs
+            // pages afin de ne pas subir la limite Supabase par défaut de 1000 lignes.
+            const pageSize = 1000;
+            let tickets = [];
+            let from = 0;
+
+            try {
+                while (true) {
+                    const { data, error } = await query.range(from, from + pageSize - 1);
+                    if (error) throw error;
+                    const batch = data || [];
+                    tickets.push(...batch);
+                    if (batch.length < pageSize) break;
+                    from += pageSize;
+                }
+            } catch (error) {
                 console.error("Erreur tickets :", error);
                 container.innerHTML = `<p style="text-align:center;color:#dc2626;">Impossible de charger les tickets : ${error.message}</p>`;
                 return;
             }
-            if (!tickets || tickets.length === 0) { container.innerHTML = "<p style=\"text-align:center;color:#718096;\">Aucun ticket.</p>"; return; }
+
+            if (!tickets.length) {
+                container.innerHTML = `<p style="text-align:center;color:#718096;">Aucun ticket pour ${libellePeriodeFinance(p)}.</p>`;
+                return;
+            }
+
+            // On conserve volontairement la présentation historique du premier ZIP.
             container.innerHTML = tickets.map(t => {
-                return `<div class="list-item" style="background:#f0fff4;border-left:4px solid var(--success);padding:8px 12px;margin-bottom:5px;border-radius:4px;font-size:0.85rem;cursor:pointer;" onclick="afficherTicketDetail('${String(t.id).replace(/'/g, "&#39;")}')"><div><b>Ticket ${t.id}</b><br><small>${t.date} ${(t.heure||"")} | ${t.assistant} | ${(t.nb_articles||0)} articles</small></div><div style="text-align:right;"><b>${nombre(t.montant_total)} Fc</b></div></div>`;
+                const statut = String(t.statut || "").toUpperCase();
+                const annule = statut === "ANNULEE";
+                const bg = annule ? "#fff7ed" : "#f0fff4";
+                const border = annule ? "#f59e0b" : "var(--success)";
+                const statutLabel = annule
+                    ? ` <span style="color:#b45309;font-weight:700;">· ANNULÉ</span>`
+                    : "";
+                return `<div class="list-item" style="background:${bg};border-left:4px solid ${border};padding:8px 12px;margin-bottom:5px;border-radius:4px;font-size:0.85rem;cursor:pointer;" onclick="afficherTicketDetail('${String(t.id).replace(/'/g, "&#39;")}')"><div><b>Ticket ${t.id}</b>${statutLabel}<br><small>${t.date} ${(t.heure||"")} | ${t.assistant || "—"} | ${(t.nb_articles||0)} articles</small></div><div style="text-align:right;"><b>${nombre(t.montant_total)} Fc</b></div></div>`;
             }).join("");
         }
 
@@ -2157,6 +2515,7 @@ let SUPABASE_URL = "";
             try {
                 const { data: ticket, error } = await dbCloud.from("tickets").select("*").eq("id", ticketId).single();
                 if (error || !ticket) return;
+                if (!rolePeutGerer() && String(ticket.assistant_id) !== String(utilisateurConnecte?.id)) { alert("Vous ne pouvez consulter que vos propres tickets."); return; }
                 const { data: lignes, error: errL } = await dbCloud.from("ticket_lignes").select("*").eq("ticket_id", ticketId);
                 if (errL) return;
                 ticketActuel = ticket;
@@ -2187,46 +2546,27 @@ let SUPABASE_URL = "";
                 if (!dbCloud) throw new Error("Connexion Supabase indisponible.");
                 let query = dbCloud.from("tickets").select("*").eq("statut", "VALIDE");
                 const maintenant = new Date();
-                if (periode === "custom") {
-                    const p=lirePeriodeFinance();
-                    if(!p.debut||!p.fin) throw new Error('Sélectionnez une date de début et une date de fin.');
+                if (periode === "custom" || periode === "today" || periode === "yesterday" || periode === "week" || periode === "month") {
+                    const p = periode === 'custom' ? lirePeriodeFinance() : obtenirPeriodeFinance(periode === 'semaine' ? 'week' : periode === 'mois' ? 'month' : periode);
                     query=query.gte('date',p.debut).lte('date',p.fin);
                 } else if (periode === "semaine" || periode === "mois") {
-                    const jours = periode === "semaine" ? 7 : 30;
-                    const debut = new Date(maintenant);
-                    debut.setDate(debut.getDate() - jours);
-                    const offset = debut.getTimezoneOffset();
-                    const dateDebutStr = new Date(debut.getTime() - offset * 60000).toISOString().split("T")[0];
-                    query = query.gte("date", dateDebutStr);
+                    const p=obtenirPeriodeFinance(periode==='semaine'?'week':'month');
+                    query=query.gte('date',p.debut).lte('date',p.fin);
                 }
-                const { data: tickets, error } = await query.order("date", { ascending: true });
+                let tickets = null, error = null;
+                try { const baseTickets = query.order("date", { ascending: true }).order("id", { ascending: true }); tickets = await lireToutesLesLignes(() => baseTickets); } catch (e) { error = e; }
                 if (error) throw error;
                 const ventesValides = tickets || [];
                 const nbTickets = ventesValides.length;
                 const totalMontant = ventesValides.reduce((s,t) => s + nombre(t.montant_total), 0);
                 const totalBenefice = ventesValides.reduce((s,t) => s + nombre(t.benefice_total), 0);
                 const nbArticles = ventesValides.reduce((s,t) => s + nombre(t.nb_articles), 0);
-                const titre = periode === "semaine" ? "des 7 derniers jours" : periode === "mois" ? "des 30 derniers jours" : periode === "custom" ? `du ${document.getElementById('finance-date-debut')?.value||''} au ${document.getElementById('finance-date-fin')?.value||''}` : "de toutes les ventes";
+                const titre = periode === 'today' ? "d'aujourd'hui" : periode === 'yesterday' ? "d'hier" : periode === "semaine" ? "de la semaine" : periode === "mois" ? "du mois" : periode === "custom" ? `du ${document.getElementById('finance-date-debut')?.value||''} au ${document.getElementById('finance-date-fin')?.value||''}` : "de la période";
                 const resume = document.getElementById("ticket-summary");
                 if (resume) resume.innerHTML = `<h3 style="margin:0 0 10px;color:var(--primary-dark);">Analyse ${titre}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;"><div style="text-align:center;"><div style="font-size:11px;color:#666;">Tickets</div><div style="font-size:20px;font-weight:bold;">${nbTickets}</div></div><div style="text-align:center;"><div style="font-size:11px;color:#666;">Articles</div><div style="font-size:20px;font-weight:bold;">${nbArticles}</div></div><div style="text-align:center;"><div style="font-size:11px;color:#666;">Montant</div><div style="font-size:20px;font-weight:bold;color:#2563eb;">${totalMontant.toFixed(0)} Fc</div></div><div style="text-align:center;"><div style="font-size:11px;color:#666;">Bénéfice</div><div style="font-size:20px;font-weight:bold;color:#16a34a;">${totalBenefice.toFixed(0)} Fc</div></div></div>`;
-                if (periode === "tout") {
-                    await chargerTopProduits(null, null);
-                    await chargerPerformanceAssistants(null, null);
-                } else if (periode === "custom") {
-                    const p=lirePeriodeFinance();
-                    await chargerTopProduits(p.debut,p.fin);
-                    await chargerPerformanceAssistants(p.debut,p.fin);
-                } else {
-                    const jours = periode === "semaine" ? 7 : 30;
-                    const debut = new Date(maintenant); debut.setDate(debut.getDate() - jours);
-                    const offset = debut.getTimezoneOffset();
-                    const dateDebutStr = new Date(debut.getTime() - offset * 60000).toISOString().split("T")[0];
-                    const dateFinStr = new Date(maintenant.getTime() - offset * 60000).toISOString().split("T")[0];
-                    await chargerTopProduits(dateDebutStr, dateFinStr);
-                    await chargerPerformanceAssistants(dateDebutStr, dateFinStr);
-                }
-                await chargerGraphiqueVentes(ventesValides);
-                await chargerSynthesePeriode(ventesValides, periode);
+                const p = periode==='custom' ? lirePeriodeFinance() : (['today','yesterday','semaine','mois'].includes(periode) ? obtenirPeriodeFinance(periode==='semaine'?'week':periode==='mois'?'month':periode) : null);
+                const d1=p?.debut||null, d2=p?.fin||null;
+                await Promise.all([chargerTopProduits(d1,d2), chargerPerformanceAssistants(d1,d2), chargerGraphiqueVentes(ventesValides), chargerSynthesePeriode(ventesValides,periode)]);
             } catch (e) {
                 console.error("Erreur analyse ventes :", e);
                 setLoading("ticket-summary", "Impossible de charger l'analyse : " + (e.message || e));
@@ -2238,10 +2578,9 @@ let SUPABASE_URL = "";
         }
 
         async function chargerTopProduits(dateDebut, dateFin) {
-            let q = dbCloud.from("ticket_lignes").select("*").eq("statut", "VALIDE");
-            if (dateDebut) q = q.gte("created_at", dateDebut + "T00:00:00");
-            if (dateFin) q = q.lte("created_at", dateFin + "T23:59:59");
-            const { data: lignes, error } = await q;
+            const construireLignes = () => { let q = dbCloud.from("ticket_lignes").select("*").eq("statut", "VALIDE"); if (dateDebut) q = q.gte("created_at", dateDebut + "T00:00:00"); if (dateFin) q = q.lte("created_at", dateFin + "T23:59:59"); return q.order("id", { ascending: true }); };
+            let lignes = null, error = null;
+            try { lignes = await lireToutesLesLignes(construireLignes); } catch (e) { error = e; }
             if (error) { console.error(error); const c=document.getElementById("top-products-summary"); if(c)c.innerHTML=`<p style="color:#dc2626;text-align:center;">Impossible de charger le top produits : ${error.message}</p>`; return; }
             const parProduit = {};
             (lignes||[]).forEach(l => {
@@ -2260,10 +2599,9 @@ let SUPABASE_URL = "";
         }
 
         async function chargerPerformanceAssistants(dateDebut, dateFin) {
-            let q = dbCloud.from("tickets").select("*").eq("statut", "VALIDE");
-            if (dateDebut) q = q.gte("date", dateDebut);
-            if (dateFin) q = q.lte("date", dateFin);
-            const { data: tickets, error } = await q;
+            const construireTickets = () => { let q = dbCloud.from("tickets").select("*").eq("statut", "VALIDE"); if (dateDebut) q = q.gte("date", dateDebut); if (dateFin) q = q.lte("date", dateFin); return q.order("id", { ascending: true }); };
+            let tickets = null, error = null;
+            try { tickets = await lireToutesLesLignes(construireTickets); } catch (e) { error = e; }
             if (error) { console.error(error); const c=document.getElementById("assistant-performance-summary"); if(c)c.innerHTML=`<p style="color:#dc2626;text-align:center;">Impossible de charger les performances : ${error.message}</p>`; return; }
             const parAssistant = {};
             (tickets||[]).forEach(t => {
@@ -2323,12 +2661,12 @@ let SUPABASE_URL = "";
 
         function initialiserDateRapportJournalier(){
             const el=document.getElementById('rapport-journalier-date');
-            if(el && !el.value)el.value=new Date().toISOString().slice(0,10);
+            if(el && !el.value)el.value=dateLocaleISO(new Date());
         }
         async function chargerRapportJournalier(){
             try{
                 initialiserDateRapportJournalier();
-                const dateRapport=document.getElementById('rapport-journalier-date')?.value||new Date().toISOString().slice(0,10);
+                const dateRapport=document.getElementById('rapport-journalier-date')?.value||dateLocaleISO(new Date());
                 const {data,error}=await dbCloud.rpc('get_rapport_journalier',{p_date:dateRapport});
                 if(error)throw error;
                 rapportJournalierCache=data;
@@ -2343,7 +2681,7 @@ let SUPABASE_URL = "";
         async function imprimerRapportJournalier(){
             try{
                 const data=rapportJournalierCache||await chargerRapportJournalier();
-                const dateRapport=document.getElementById('rapport-journalier-date')?.value||data.date||new Date().toISOString().slice(0,10);
+                const dateRapport=document.getElementById('rapport-journalier-date')?.value||data.date||dateLocaleISO(new Date());
                 const v=data.ventes||{}, c=data.tresorerie||{}, p=data.paiements||{}, mouvements=data.mouvements||[];
                 const w=window.open('','_blank'); if(!w)throw new Error('La fenêtre d’impression a été bloquée par le navigateur.');
                 const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
@@ -2435,7 +2773,7 @@ let SUPABASE_URL = "";
                     const parsed = typeof valResult === "string" ? JSON.parse(valResult) : valResult;
                     if (parsed && parsed.success) {
                         const sess = parsed.session;
-                        utilisateurConnecte = { id: sess.user_id, nom: sess.nom, code: sess.code, role: sess.role, actif: true, tenant_id: sess.tenant_id };
+                        utilisateurConnecte = { id: sess.user_id, nom: sess.nom, code: sess.code || "", role: sess.role, actif: true, tenant_id: sess.tenant_id };
                         initSupabaseClient(storedToken);
                         document.getElementById("login-screen").style.display = "none";
                         document.querySelector(".container").style.display = "block";
@@ -2510,3 +2848,4 @@ let SUPABASE_URL = "";
             }
             initApp();
         });
+    

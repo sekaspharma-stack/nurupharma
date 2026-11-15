@@ -187,10 +187,8 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "session_select_all" ON sessions FOR SELECT TO anon, authenticated USING (true);
-CREATE POLICY "session_insert_all" ON sessions FOR INSERT TO anon, authenticated WITH CHECK (true);
-CREATE POLICY "session_update_all" ON sessions FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "session_delete_all" ON sessions FOR DELETE TO anon, authenticated USING (true);
+-- Session rows contain bearer credentials; never expose them directly to API roles.
+REVOKE ALL PRIVILEGES ON TABLE sessions FROM PUBLIC, anon, authenticated;
 
 
 -- 14. Finance V8 : clients, paiements et caisse
@@ -519,7 +517,6 @@ CREATE POLICY "pp_delete" ON parametres_pharmacie FOR DELETE TO anon, authentica
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION authenticate_user(text, uuid) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION validate_session(uuid) TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION create_session(bigint, uuid, text) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION current_session_id() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION current_tenant_id() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION current_user_role() TO anon, authenticated;
@@ -979,3 +976,47 @@ END;
 $$;
 GRANT EXECUTE ON FUNCTION public.get_credit_ledger(bigint) TO anon, authenticated;
 
+
+
+-- SECURITY HARDENING: prevent direct access to bearer-token rows and arbitrary session creation.
+DROP POLICY IF EXISTS "session_select_all" ON public.sessions;
+DROP POLICY IF EXISTS "session_insert_all" ON public.sessions;
+DROP POLICY IF EXISTS "session_update_all" ON public.sessions;
+DROP POLICY IF EXISTS "session_delete_all" ON public.sessions;
+REVOKE ALL PRIVILEGES ON TABLE public.sessions FROM PUBLIC, anon, authenticated;
+REVOKE ALL PRIVILEGES ON FUNCTION public.create_session(bigint, uuid, text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.authenticate_user(p_code text, p_tenant_id uuid)
+RETURNS json LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $function$
+DECLARE v_user record; v_session_id uuid;
+BEGIN
+  IF p_code IS NULL OR btrim(p_code) = '' OR p_tenant_id IS NULL THEN
+    RETURN json_build_object('success', false, 'message', 'Code incorrect ou compte désactivé');
+  END IF;
+  SELECT u.id, u.nom, u.code, u.role, u.actif, u.tenant_id INTO v_user
+  FROM public.utilisateurs u WHERE u.code = p_code AND u.tenant_id = p_tenant_id AND u.actif = true LIMIT 1;
+  IF NOT FOUND THEN
+    RETURN json_build_object('success', false, 'message', 'Code incorrect ou compte désactivé');
+  END IF;
+  INSERT INTO public.sessions(user_id, tenant_id, role) VALUES (v_user.id, v_user.tenant_id, v_user.role) RETURNING id INTO v_session_id;
+  RETURN json_build_object('success', true, 'user', json_build_object('id', v_user.id, 'nom', v_user.nom, 'code', v_user.code, 'role', v_user.role, 'actif', v_user.actif, 'tenant_id', v_user.tenant_id), 'session_token', v_session_id);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.validate_session(p_token uuid)
+RETURNS json LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $function$
+DECLARE v_session record;
+BEGIN
+  IF p_token IS NULL THEN RETURN json_build_object('success', false, 'message', 'Session invalide ou expirée'); END IF;
+  SELECT s.id, s.user_id, s.tenant_id, s.role, s.expires_at, u.nom INTO v_session
+  FROM public.sessions s JOIN public.utilisateurs u ON u.id = s.user_id AND u.tenant_id = s.tenant_id
+  WHERE s.id = p_token AND s.expires_at > now() AND u.actif = true;
+  IF NOT FOUND THEN RETURN json_build_object('success', false, 'message', 'Session invalide ou expirée'); END IF;
+  RETURN json_build_object('success', true, 'session', json_build_object('id', v_session.id, 'user_id', v_session.user_id, 'tenant_id', v_session.tenant_id, 'role', v_session.role, 'nom', v_session.nom));
+END;
+$function$;
+
+REVOKE ALL PRIVILEGES ON FUNCTION public.authenticate_user(text, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.authenticate_user(text, uuid) TO anon, authenticated;
+REVOKE ALL PRIVILEGES ON FUNCTION public.validate_session(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.validate_session(uuid) TO anon, authenticated;

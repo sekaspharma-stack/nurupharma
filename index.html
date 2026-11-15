@@ -83,6 +83,42 @@
         .btn-spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;vertical-align:middle;margin-right:6px}
         @keyframes spin{to{transform:rotate(360deg)}}
         #offline-banner{display:none;background:#fef3c7;color:#92400e;padding:8px 16px;text-align:center;font-size:0.85rem;font-weight:600;border-bottom:1px solid #fde68a}.network-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.network-kpi{background:#f8fafc;border:1px solid var(--border-color);border-radius:10px;padding:14px}.network-kpi b{display:block;font-size:1.2rem;margin-top:4px}.status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:.78rem;font-weight:700}.status-pill.ok{background:#dcfce7;color:#166534}.status-pill.warn{background:#fef3c7;color:#92400e}.status-pill.bad{background:#fee2e2;color:#991b1b}.offline-control{width:auto!important;padding:5px 9px!important;font-size:.72rem!important;margin:4px 0 0 6px!important;background:#64748b!important}.offline-control.active{background:#b45309!important}
+
+/* PharmaSys UX refresh: compact shell, consistent spacing and mobile-first data views */
+:root{--primary:#0fa77a;--primary-dark:#087f5b;--primary-light:#dff7ed;--bg-main:#f8fafc;--card-bg:#fff;--text-main:#1e293b;--text-muted:#64748b;--border-color:#e2e8f0;--danger:#dc4242;--warning:#d97706;--success:#0fa77a;--surface-soft:#f1f5f9;--shadow-soft:0 2px 8px rgba(15,23,42,.045)}
+html{overflow-x:clip;scroll-padding-top:78px}body{overflow-x:clip;padding-bottom:calc(78px + env(safe-area-inset-bottom));line-height:1.45}header{padding:8px 14px;box-shadow:0 2px 8px rgba(15,23,42,.05)}.header-container{gap:12px;min-height:46px}.header-container h1{font-size:1.05rem;line-height:1.15;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.header-container h1 span{font-size:.92em}.user-badge{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;min-width:0;font-size:.76rem}.user-badge #role-text{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-badge #connection-indicator{margin:0;padding:4px 8px}.user-badge button{margin:0!important;min-height:32px;padding:5px 8px!important;border-radius:9px!important;font-size:.72rem!important}#offline-banner{padding:7px 12px;font-size:.78rem}.container{padding:12px;min-width:0}.card{padding:14px;margin-bottom:12px;border-radius:16px;box-shadow:var(--shadow-soft)}.card-title{font-size:.96rem;margin-bottom:10px;padding-bottom:8px;gap:8px}.admin-grid{gap:9px;margin-bottom:14px}.menu-card{padding:12px;border-radius:15px;box-shadow:var(--shadow-soft)}.menu-card-icon{font-size:1.65rem;margin-bottom:5px}.menu-card-title{font-size:.82rem}.network-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.network-kpi{min-width:0;padding:10px;border-radius:12px;font-size:.84rem}.network-kpi b{font-size:1.05rem;overflow-wrap:anywhere}.date-range-bar{padding:9px;gap:6px;margin-bottom:10px}.pagination-container{gap:8px;padding:7px}.pagination-container button{padding:7px 9px;min-height:36px}.search-container{margin-bottom:10px}input,select,textarea{border-radius:11px;min-width:0}button{border-radius:11px}#navigation-bar{padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px;justify-content:space-around;backdrop-filter:blur(14px);background:rgba(255,255,255,.96)}.nav-item{flex:1;min-width:0;gap:2px;font-size:.68rem;line-height:1.15;padding:3px 1px;white-space:normal}.nav-icon{font-size:1.05rem;line-height:1;margin-bottom:2px;font-weight:800;display:flex;align-items:center;justify-content:center}.nav-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.screen,.card,.admin-section{min-width:0}.screen *{max-width:100%}.screen input,.screen select,.screen textarea{max-width:100%}.list-item{gap:8px}.list-item>div{min-width:0}.badge,.status-pill{max-width:100%;white-space:normal}
+/* prevent flex/grid children from forcing page-wide overflow */
+.screen [style*="display:flex"],.screen [style*="display: grid"],.screen [style*="display:grid"]{min-width:0}.screen [style*="overflow:auto"],.screen [style*="overflow-x:auto"]{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;max-width:100%}
+@media(max-width:600px){
+  .header-container{align-items:center;gap:8px}.header-container h1{max-width:34%;font-size:.98rem}.user-badge{gap:4px;max-width:66%}.user-badge #role-text{max-width:88px;font-size:.72rem}.user-badge #connection-indicator{font-size:.68rem;padding:4px 6px}.user-badge button{font-size:.66rem!important;padding:5px 6px!important;min-height:29px}.container{padding:9px}.card{padding:12px;margin-bottom:10px}.card-title{font-size:.92rem}.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu-card{min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center}.network-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.date-range-bar{flex-wrap:wrap}.date-range-bar>div{min-width:calc(50% - 4px)}
+  .table-responsive{overflow-x:hidden!important;border:0;background:transparent;margin-top:8px}.table-responsive>table{display:block;width:100%;min-width:0!important;background:transparent;font-size:.84rem}.table-responsive>table>thead{display:none}.table-responsive>table>tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.table-responsive>table>tbody>tr{display:block;background:#fff;border:1px solid var(--border-color);border-radius:12px;box-shadow:0 1px 4px rgba(15,23,42,.035);padding:7px 10px;min-width:0}.table-responsive>table>tbody>tr>td{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #edf2f7;white-space:normal;overflow-wrap:anywhere;text-align:right;min-width:0}.table-responsive>table>tbody>tr>td:last-child{border-bottom:0}.table-responsive>table>tbody>tr>td::before{content:attr(data-label);font-size:.73rem;color:var(--text-muted);font-weight:650;text-align:left;flex:0 0 38%;max-width:38%;white-space:normal}.table-responsive>table>tfoot{display:block}.table-responsive>table>tfoot tr{display:flex;flex-wrap:wrap;background:#f1f5f9;border-radius:10px;padding:7px}.table-responsive>table>tfoot td{white-space:normal;padding:5px;flex:1}
+  /* Catalogue: show the fields used most often; secondary values remain in desktop view and product detail actions. */
+  #catalog-table-body-ast td:nth-child(1),#catalog-table-body-adm td:nth-child(1),#catalog-table-body-ast td:nth-child(5),#catalog-table-body-adm td:nth-child(5),#catalog-table-body-ast td:nth-child(6),#catalog-table-body-adm td:nth-child(6),#catalog-table-body-ast td:nth-child(8),#catalog-table-body-adm td:nth-child(8),#catalog-table-body-ast td:nth-child(9),#catalog-table-body-adm td:nth-child(9){display:none}
+  #catalog-table-body-ast td:nth-child(10),#catalog-table-body-adm td:nth-child(10){font-weight:700;color:#087f5b}
+  .table-responsive table th,.table-responsive table td{white-space:normal}.table-responsive table tfoot{overflow-wrap:anywhere}
+  .pagination-container{position:sticky;bottom:76px;z-index:5;box-shadow:0 2px 12px rgba(15,23,42,.07);border-radius:12px}.pagination-container button{font-size:.75rem;padding:7px 8px}.pagination-container span{font-size:.76rem!important;white-space:nowrap}
+  #catalog-sales-period-ast{gap:5px!important;padding:7px!important}#catalog-sales-period-ast button{width:auto!important;min-height:34px;padding:6px 9px!important;font-size:.75rem;margin:0!important}#catalog-category-filters-ast{overflow-x:auto;max-width:100%;scrollbar-width:thin}
+  #cart-area .list-item{align-items:flex-start;gap:8px;padding:10px 0}.screen .card-title button{flex-shrink:0}.screen [style*="min-width:260px"]{min-width:0!important}
+}
+@media(min-width:601px){.header-container h1{max-width:none}.user-badge{gap:8px}.container{padding:16px}.table-responsive{overflow-x:auto}}
+/* Exception demandée : conserver les tableaux des médicaments comme avant la refonte. Tous les autres tableaux gardent les fiches mobiles. */
+@media(max-width:600px){
+  .catalog-table-original{overflow-x:auto!important;overflow-y:hidden!important;border:1px solid var(--border-color)!important;background:var(--card-bg)!important;margin-top:10px!important;border-radius:8px!important;max-width:100%;}
+  .catalog-table-original>table{display:table!important;width:max-content!important;min-width:100%!important;max-width:none!important;border-collapse:collapse!important;background:var(--card-bg)!important;font-size:.85rem!important;}
+  .catalog-table-original>table>thead{display:table-header-group!important;}
+  .catalog-table-original>table>thead>tr{display:table-row!important;background:#f1f5f9!important;}
+  .catalog-table-original>table>thead>tr>th{display:table-cell!important;white-space:nowrap!important;padding:10px 12px!important;}
+  .catalog-table-original>table>tbody{display:table-row-group!important;}
+  .catalog-table-original>table>tbody>tr{display:table-row!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;min-width:0!important;}
+  .catalog-table-original>table>tbody>tr>td{display:table-cell!important;white-space:nowrap!important;overflow-wrap:normal!important;text-align:left!important;padding:10px 12px!important;border-bottom:1px solid var(--border-color)!important;}
+  .catalog-table-original>table>tbody>tr>td::before{content:none!important;display:none!important;}
+  .catalog-table-original>table>tfoot{display:table-footer-group!important;}
+  .catalog-table-original>table>tfoot>tr{display:table-row!important;background:#f8fafc!important;border-top:2px solid var(--border-color)!important;border-radius:0!important;padding:0!important;}
+  .catalog-table-original>table>tfoot>tr>td{display:table-cell!important;white-space:nowrap!important;padding:10px 12px!important;}
+  #catalog-table-body-ast td:nth-child(1),#catalog-table-body-adm td:nth-child(1),#catalog-table-body-ast td:nth-child(5),#catalog-table-body-adm td:nth-child(5),#catalog-table-body-ast td:nth-child(6),#catalog-table-body-adm td:nth-child(6),#catalog-table-body-ast td:nth-child(8),#catalog-table-body-adm td:nth-child(8),#catalog-table-body-ast td:nth-child(9),#catalog-table-body-adm td:nth-child(9){display:table-cell!important;}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
     </style>
 </head>
 <body>
@@ -198,6 +234,11 @@
                 <div class='card-title' style='display:flex;justify-content:space-between;align-items:center;'><span>💳 Mes ventes à crédit</span><button type='button' class='btn-secondary' onclick='chargerMesCredits()' style='width:auto;'>Actualiser</button></div>
                 <div id='assistant-credit-list'>Chargement...</div>
             </div>
+            <div class='card' id='assistant-sales-history-card'>
+                <div class='card-title' style='display:flex;justify-content:space-between;align-items:center;gap:8px;'><span>🧾 Historique de mes tickets</span><button type='button' class='btn-secondary' style='width:auto;' onclick='chargerHistoriqueTicketsAssistant()'>Actualiser</button></div>
+                <p style='font-size:.8rem;color:#64748b;margin:0 0 8px;'>Consultez un ticket pour annuler un article ou le ticket entier. Les opérations restent tracées.</p>
+                <div id='assistant-sales-history'>Chargement...</div>
+            </div>
             <div class='card'>
                 <div class='card-title'>&#128202; Vos Ventes de la P&eacute;riode</div>
                 <input type='text' id='filter-bilan-ventes' placeholder='Rechercher dans le bilan...' oninput='renderBilanVentes()' style='padding: 6px 10px; font-size: 0.85rem; margin-bottom: 8px;'>
@@ -210,7 +251,7 @@
                 <input type='text' id='filter-catalog-ast' placeholder='Filtrer par nom ou catégorie...' oninput='filtrerCatalogueTableau(this.value)' style='padding: 6px 10px; font-size: 0.85rem; margin-bottom: 8px;'>
                 <div id='catalog-sales-period-ast' class='catalog-sales-period' style='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;padding:8px;background:var(--bg-secondary,#f8fafc);border-radius:8px;'><strong style='font-size:.8rem;'>Ventes / bénéfices :</strong><button type='button' class='btn-secondary catalog-period-btn active' data-period='JOUR' onclick="setCataloguePeriode('JOUR')">Aujourd'hui</button><button type='button' class='btn-secondary catalog-period-btn' data-period='HIER' onclick="setCataloguePeriode('HIER')">Hier</button><button type='button' class='btn-secondary catalog-period-btn' data-period='SEMAINE' onclick="setCataloguePeriode('SEMAINE')">7 jours</button><button type='button' class='btn-secondary catalog-period-btn' data-period='MOIS' onclick="setCataloguePeriode('MOIS')">30 jours</button><button type='button' class='btn-secondary catalog-period-btn' data-period='PERSONNALISE' onclick="setCataloguePeriode('PERSONNALISE')">Période personnalisée</button><input type='date' id='catalog-date-debut' style='display:none;padding:5px 7px;'><input type='date' id='catalog-date-fin' style='display:none;padding:5px 7px;'><button type='button' id='catalog-date-appliquer' class='btn-primary' style='display:none;padding:5px 9px;' onclick='appliquerPeriodeCataloguePersonnalisee()'>Appliquer</button></div><div id='catalog-category-filters-ast' style='display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:4px;'></div>
                 <p id='ast-click-hint' style='font-size:0.75rem; color:var(--accent-blue); margin-bottom:6px; font-weight:500; display:none;'>En tant qu'admin, cliquez sur une ligne pour modifier le produit directement.</p>
-                <div class='table-responsive'>
+                <div class='table-responsive catalog-table-original'>
                     <table><thead><tr><th>#</th><th>M&eacute;dicament</th><th>Catégorie</th><th>Stock</th><th>P.U.A</th><th>Val. Achat</th><th>P.V.U</th><th>Val. Vente</th><th>Vendu Tot.</th><th>B&eacute;n&eacute;fice</th><th>Contr&ocirc;le</th></tr></thead>
                     <tbody id='catalog-table-body-ast'></tbody><tfoot id='catalog-table-foot-ast'></tfoot></table>
                 </div>
@@ -232,6 +273,7 @@
                     <div id='movement-kpi-stock' class='network-kpi'>Stock<b>0</b></div>
                     <div id='movement-kpi-cash' class='network-kpi'>Caisse<b>0 Fc</b></div>
                     <div id='movement-kpi-refunds' class='network-kpi'>Remboursements<b>0 Fc</b></div>
+                    <div id='movement-kpi-benefit' class='network-kpi'>Bénéfice<b>0 Fc</b></div>
                 </div>
                 <div id='movement-visibility-note' style='font-size:.78rem;color:#64748b;margin:-4px 0 10px;'>Chargement de votre vue des flux...</div>
                 <div style='display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px;'>
@@ -374,7 +416,7 @@
                     </div>
                     <input type='text' id='filter-catalog-adm' placeholder='Filtrer par nom ou catégorie...' oninput='filtrerCatalogueTableau(this.value)' style='padding: 6px 10px; font-size: 0.85rem; margin-bottom: 8px;'>
                     <div id='catalog-sales-period-adm' class='catalog-sales-period' style='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;padding:8px;background:var(--bg-secondary,#f8fafc);border-radius:8px;'><strong style='font-size:.8rem;'>Ventes / bénéfices :</strong><button type='button' class='btn-secondary catalog-period-btn active' data-period='JOUR' onclick="setCataloguePeriode('JOUR')">Aujourd'hui</button><button type='button' class='btn-secondary catalog-period-btn' data-period='HIER' onclick="setCataloguePeriode('HIER')">Hier</button><button type='button' class='btn-secondary catalog-period-btn' data-period='SEMAINE' onclick="setCataloguePeriode('SEMAINE')">7 jours</button><button type='button' class='btn-secondary catalog-period-btn' data-period='MOIS' onclick="setCataloguePeriode('MOIS')">30 jours</button><button type='button' class='btn-secondary catalog-period-btn' data-period='PERSONNALISE' onclick="setCataloguePeriode('PERSONNALISE')">Période personnalisée</button><input type='date' id='catalog-date-debut' style='display:none;padding:5px 7px;'><input type='date' id='catalog-date-fin' style='display:none;padding:5px 7px;'><button type='button' id='catalog-date-appliquer' class='btn-primary' style='display:none;padding:5px 9px;' onclick='appliquerPeriodeCataloguePersonnalisee()'>Appliquer</button></div><div id='catalog-category-filters-adm' style='display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:4px;'></div>
-                    <div class='table-responsive'>
+                    <div class='table-responsive catalog-table-original'>
                         <table><thead><tr><th>#</th><th>M&eacute;dicament</th><th>Catégorie</th><th>Stock</th><th>P.U.A</th><th>Val. Achat</th><th>P.V.U</th><th>Val. Vente</th><th>Vendu Tot.</th><th>B&eacute;n&eacute;fice</th><th>Contr&ocirc;le</th></tr></thead>
                         <tbody id='catalog-table-body-adm'></tbody><tfoot id='catalog-table-foot-adm'></tfoot></table>
                     </div>
@@ -416,6 +458,11 @@
                     <div class='card-title'>💵 Synthèse financière de la période</div>
                     <div id='finance-period-summary'>Chargement...</div>
                     <div id='finance-assistant-summary' style='margin-top:10px;'></div>
+                </div>
+                <div class='card' style='background:#f8fafc;border:1px solid #cbd5e1;'>
+                    <div class='card-title' style='display:flex;justify-content:space-between;align-items:center;gap:8px;'><span>🛡️ Journal d’audit — annulations</span><button type='button' class='btn-secondary' style='width:auto;' onclick='chargerJournalAuditPharmaSys()'>Actualiser</button></div>
+                    <p style='font-size:.8rem;color:#64748b;margin:0 0 8px;'>Historique des annulations de tickets et d’articles. Lecture réservée à l’administration.</p>
+                    <div id='pharmasys-audit-log'>Cliquez sur Actualiser pour charger le journal.</div>
                 </div>
                 <div class='card' style='background:#fffdf5;border:1px solid #f59e0b;'>
                     <div class='card-title'>💰 Trésorerie & caisse</div>
@@ -603,9 +650,9 @@
         </div>
     </div>
     <nav id='navigation-bar'>
-        <button class='nav-item' id='nav-assistant' onclick='switchScreen(&apos;assistant&apos;)'><span class='nav-icon'>V</span><span>Ventes et Catalogue</span></button>
-        <button class='nav-item' id='nav-mouvements' onclick='switchScreen(&apos;mouvements&apos;)'><span class='nav-icon'>F</span><span>Flux Mouvements</span></button><button class='nav-item' id='nav-reseau' onclick='switchScreen(&apos;reseau&apos;)'><span class='nav-icon'>R</span><span>Réseau</span></button>
-        <button class='nav-item' id='tab-admin-nav' onclick='switchScreen(&apos;admin&apos;)'><span class='nav-icon'>A</span><span>Espace Admin</span></button>
+        <button class='nav-item' id='nav-assistant' onclick='switchScreen(&apos;assistant&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><circle cx='9' cy='21' r='1'/><circle cx='20' cy='21' r='1'/><path d='M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6'/></svg></span><span>Ventes</span></button>
+        <button class='nav-item' id='nav-mouvements' onclick='switchScreen(&apos;mouvements&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M3 7h13l-3-3m3 3-3 3M21 17H8l3 3m-3-3 3-3'/></svg></span><span>Flux</span></button><button class='nav-item' id='nav-reseau' onclick='switchScreen(&apos;reseau&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><circle cx='12' cy='5' r='3'/><circle cx='5' cy='19' r='3'/><circle cx='19' cy='19' r='3'/><path d='M10.5 7.5 6.5 16m7-8.5 4 8.5M8 19h8'/></svg></span><span>Réseau</span></button>
+        <button class='nav-item' id='tab-admin-nav' onclick='switchScreen(&apos;admin&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/></svg></span><span>Admin</span></button>
     </nav>
 
     <div id='controle-modal' style='display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:99999;overflow:auto;'>
@@ -709,6 +756,43 @@
         </div>
     </div>
     <script>
+        /* ===== Fuseau horaire PharmaSys : Lubumbashi (CAT, UTC+2, sans heure d'été), quel que soit le fuseau du téléphone ===== */
+        (function () {
+            const TZ = 'Africa/Lubumbashi', OFF = 2 * 3600000;
+            const NativeDate = Date, P = NativeDate.prototype;
+            const def = (nom, fn) => Object.defineProperty(P, nom, { value: fn, writable: true, configurable: true });
+            def('getTimezoneOffset', function () { return isNaN(P.getTime.call(this)) ? NaN : -120; });
+            [['getFullYear','getUTCFullYear'],['getMonth','getUTCMonth'],['getDate','getUTCDate'],['getDay','getUTCDay'],
+             ['getHours','getUTCHours'],['getMinutes','getUTCMinutes'],['getSeconds','getUTCSeconds'],['getMilliseconds','getUTCMilliseconds']]
+            .forEach(([loc, utc]) => def(loc, function () {
+                const t = P.getTime.call(this); if (isNaN(t)) return NaN;
+                return P[utc].call(new NativeDate(t + OFF));
+            }));
+            [['setFullYear','setUTCFullYear'],['setMonth','setUTCMonth'],['setDate','setUTCDate'],['setHours','setUTCHours'],
+             ['setMinutes','setUTCMinutes'],['setSeconds','setUTCSeconds'],['setMilliseconds','setUTCMilliseconds']]
+            .forEach(([loc, utc]) => def(loc, function (...args) {
+                const t = P.getTime.call(this); if (isNaN(t)) return NaN;
+                const s = new NativeDate(t + OFF); P[utc].apply(s, args);
+                const nt = P.getTime.call(s) - OFF; P.setTime.call(this, nt); return nt;
+            }));
+            ['toLocaleString','toLocaleDateString','toLocaleTimeString'].forEach(nom => {
+                const orig = P[nom];
+                def(nom, function (loc, opts) { return orig.call(this, loc, Object.assign({ timeZone: TZ }, opts || {})); });
+            });
+            const re = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/;
+            globalThis.Date = new Proxy(NativeDate, {
+                construct(cible, args) {
+                    if (args.length >= 2) { // new Date(an, mois, jour, h, min...) = heure de Lubumbashi
+                        const [y, m = 0, d = 1, h = 0, mi = 0, s = 0, ms = 0] = args.map(Number);
+                        return new cible(NativeDate.UTC((y >= 0 && y <= 99) ? 1900 + y : y, m, d, h, mi, s, ms) - OFF);
+                    }
+                    if (args.length === 1 && typeof args[0] === 'string' && re.test(args[0])) { // date-heure sans fuseau = Lubumbashi
+                        return new cible(NativeDate.parse(args[0].replace(' ', 'T') + 'Z') - OFF);
+                    }
+                    return new cible(...args);
+                }
+            });
+        })();
         let SUPABASE_URL = "";
         let SUPABASE_KEY = "";
         let TENANT_ID = null;
@@ -878,6 +962,11 @@
         let stockAlertThresholdsByCategory = {};
         let productCategories = [];
         let catalogueCategorieSelectionnee = 'TOUTES';
+        /* Panier de vente mobile : lisible et commandes tactiles */
+        const cartMobileStyle=document.createElement('style');
+        cartMobileStyle.textContent=`@media(max-width:600px){#cart-area .list-item{align-items:flex-start!important;gap:10px!important;padding:12px 0!important}#cart-area .list-item>div:first-child{min-width:0;flex:1}#cart-area .list-item>div:last-child{min-width:74px}#cart-area .list-item button{min-height:42px;min-width:42px;font-size:1rem}#cart-resume{font-size:.9rem!important;line-height:1.55}#btn-valider-panier{min-height:48px}#cart-area>div:last-child button{min-height:46px}}`;
+        document.head.appendChild(cartMobileStyle);
+
         let assistantCategorieSelectionnee = 'TOUTES';
 
         function modeHorsLigneForce(){ return localStorage.getItem('pharma_force_offline') === '1'; }
@@ -1115,6 +1204,20 @@
         function runAfterPaint(fn) { const cb=()=>{try{Promise.resolve(fn()).catch(e=>console.warn("Deferred task:",e));}catch(e){console.warn("Deferred task:",e);}}; if(typeof requestIdleCallback==='function') requestIdleCallback(cb,{timeout:150}); else setTimeout(cb,0); }
         function cacheFresh(at,ttl=30000){return at>0&&(Date.now()-at)<ttl;}
 
+        async function lireToutesLesLignes(construire) {
+            // Supabase renvoie au maximum 1000 lignes par requête : on lit page par page.
+            const taille = 1000; let tout = []; let debut = 0;
+            while (true) {
+                const { data, error } = await construire().range(debut, debut + taille - 1);
+                if (error) throw error;
+                const lot = data || [];
+                tout = tout.concat(lot);
+                if (lot.length < taille || debut > 500000) break;
+                debut += taille;
+            }
+            return tout;
+        }
+
         async function fetchAllRows(tableName, selectQuery, gteColumn, gteVal, lteColumn, lteVal) {
             let allData = [];
             let from = 0;
@@ -1141,17 +1244,15 @@
         async function chargerDonnees() {
             if (!dbCloud || !TENANT_ID) return;
             try {
-                const { data: inv, error: errInv } = await dbCloud.from("inventaire").select("*").order("nom", { ascending: true });
+                let inv = null, errInv = null;
+                try { inv = await lireToutesLesLignes(() => dbCloud.from("inventaire").select("*").order("nom", { ascending: true }).order("id", { ascending: true })); } catch (e) { errInv = e; }
                 if (errInv) throw new Error("Lecture inventaire impossible : " + errInv.message);
                 const { data: users, error: errUsers } = await dbCloud.from("utilisateurs").select("*").order("nom", { ascending: true });
                 if (errUsers) throw new Error("Lecture utilisateurs impossible : " + errUsers.message);
                 inventaire = inv || [];
-                const { data: controlesRecents, error: errControles } = await dbCloud
-                    .from("controles_inventaire")
-                    .select("id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle")
-                    .order("date_controle", { ascending: false })
-                    .limit(500);
-                if (errControles) throw new Error("Lecture contrôles inventaire impossible : " + errControles.message);
+                let controlesRecents = [], errControles = null;
+                try { controlesRecents = await lireToutesLesLignes(() => dbCloud.from("controles_inventaire_derniers").select("id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle").or("source.is.null,source.neq.VENTE").order("id", { ascending: true })); } catch (e) { errControles = e; }
+                if (errControles) { console.warn("Lecture des derniers contrôles impossible (migration SQL appliquée ?) :", errControles.message || errControles); controlesRecents = []; }
                 const dejaVu = new Set();
                 (controlesRecents || []).forEach(c => {
                     const pid = String(c.produit_id);
@@ -1160,7 +1261,7 @@
                     const produit = inventaire.find(p => String(p.id) === pid);
                     if (!produit) return;
                     produit.dernier_controle = c.date_controle;
-                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (c.stock_corrige ? "A_SURVEILLER" : "A_SURVEILLER");
+                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (c.stock_corrige ? "CORRIGE" : "A_SURVEILLER");
                 });
                 listeUtilisateurs = users || [];
                 try { const { data: cData, error: cErr } = await dbCloud.from('clients').select('*').eq('actif',true).order('nom'); if (!cErr) clients = cData || []; } catch (_) { clients = []; }
@@ -1387,7 +1488,7 @@
             }
         }
 
-        async function renderPeremptionAlerts(){const el=document.getElementById('admin-peremption-liste');if(!el)return;const arr=inventaire.filter(p=>p.actif!==false&&p.peremption).map(p=>({...p,j:joursAvantPeremption(p.peremption),val:nombre(p.stock)*nombre(p.pua)})).filter(p=>p.j<=180).sort((a,b)=>a.j-b.j);el.innerHTML=arr.length?arr.slice(0,20).map(p=>`<div style="padding:7px;border-bottom:1px solid #fde68a;display:flex;justify-content:space-between;gap:8px;"><span><b>${p.nom}</b><br><small>Exp. ${p.peremption.split('-').reverse().join('/')} · ${nombre(p.stock)} u · ${p.val.toFixed(0)} Fc immobilisés</small></span><b style="color:${p.j<=30?'#dc2626':p.j<=90?'#d97706':'#64748b'};">${p.j<0?'EXPIRÉ':Math.ceil(p.j)+' j'}</b></div>`).join(''):'<p style="color:#718096;">Aucun produit à risque dans les 180 jours.</p>'}
+        async function renderPeremptionAlerts(){const el=document.getElementById('admin-peremption-liste');if(!el)return;const arr=inventaire.filter(p=>p.actif!==false&&p.peremption).map(p=>({...p,j:joursAvantPeremption(p.peremption),val:nombre(p.stock)*nombre(p.pua)})).filter(p=>p.j<=180).sort((a,b)=>a.j-b.j);el.innerHTML=arr.length?arr.slice(0,20).map(p=>`<div style="padding:7px;border-bottom:1px solid #fde68a;display:flex;justify-content:space-between;gap:8px;"><span><b>${escapeHtml(p.nom)}</b><br><small>Exp. ${p.peremption.split('-').reverse().join('/')} · ${nombre(p.stock)} u · ${p.val.toFixed(0)} Fc immobilisés</small></span><b style="color:${p.j<=30?'#dc2626':p.j<=90?'#d97706':'#64748b'};">${p.j<0?'EXPIRÉ':Math.ceil(p.j)+' j'}</b></div>`).join(''):'<p style="color:#718096;">Aucun produit à risque dans les 180 jours.</p>'}
 
         function initialiserControleVentesDate(){
             const el=document.getElementById('controle-ventes-date'); if(!el)return;
@@ -1408,7 +1509,7 @@
                 const grouped={}; rows.forEach(r=>{const k=String(r.assistant_id||'')+'|'+(r.assistant||'Système');(grouped[k]??=[]).push(r);});
                 const groups=Object.entries(grouped).map(([k,v])=>({assistant_id:v[0].assistant_id,assistant:v[0].assistant||'Système',rows:v}));
                 if(ass)ass.innerHTML=groups.length?groups.map(g=>`<div style="padding:10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:8px;background:#fff;"><b>${g.assistant}</b> · ${g.rows.length} mouvement(s) · ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</div>`).join(''):'<p style="color:#718096;">Aucune vente validée pour cette date.</p>';
-                if(list)list.innerHTML=rows.length?`<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;min-width:760px;"><thead><tr><th style="text-align:left;padding:7px;">Heure</th><th style="text-align:left;padding:7px;">Assistant</th><th style="text-align:left;padding:7px;">Produit</th><th style="padding:7px;">Avant</th><th style="padding:7px;">Vendu</th><th style="padding:7px;">Après</th><th style="padding:7px;">Physique</th><th style="padding:7px;">Écart</th><th style="padding:7px;">Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.assistant||'Système'}</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><b>${r.produit||''}</b><br><small>Ticket ${r.ticket||''}</small></td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.stock_avant)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.quantite)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;font-weight:700;">${nombre(r.stock_apres)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><input type="number" min="0" step="any" id="phys-${r.id}" value="${nombre(r.stock_apres)}" style="width:80px;margin:0;"></td><td id="ecart-${r.id}" style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">0</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><button type="button" style="width:auto;padding:5px 8px;" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">✓ Pointer</button></td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#718096;">Aucun mouvement de vente à contrôler.</p>';
+                if(list)list.innerHTML=rows.length?`<div style="overflow:auto;"><table style="width:100%;border-collapse:collapse;min-width:760px;"><thead><tr><th style="text-align:left;padding:7px;">Heure</th><th style="text-align:left;padding:7px;">Assistant</th><th style="text-align:left;padding:7px;">Produit</th><th style="padding:7px;">Avant</th><th style="padding:7px;">Vendu</th><th style="padding:7px;">Après</th><th style="padding:7px;">Physique</th><th style="padding:7px;">Écart</th><th style="padding:7px;">Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.assistant||'Système'}</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><b>${r.produit||''}</b><br><small>Ticket ${r.ticket||''}</small></td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.stock_avant)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.quantite)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;font-weight:700;">${nombre(r.stock_apres)}</td><td style="padding:7px;border-top:1px solid #e2e8f0;"><input type="number" min="0" step="any" id="phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:80px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ecart-${r.id}" style="padding:7px;border-top:1px solid #e2e8f0;text-align:center;">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td style="padding:7px;border-top:1px solid #e2e8f0;">${r.controle_id?(r.stock_corrige?'<span style="color:#15803d;font-weight:700;">Stock corrigé</span>':`<button type="button" style="width:auto;padding:5px 8px;" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">Mettre à jour l’écart</button> <button type="button" style="width:auto;padding:5px 8px;background:#b45309;" onclick="corrigerStockDepuisControle(${Number(r.controle_id)})">Corriger stock</button>`):`<button type="button" style="width:auto;padding:5px 8px;" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">✓ Pointer</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p style="color:#718096;">Aucun mouvement de vente à contrôler.</p>';
                 rows.forEach(r=>{const inp=document.getElementById('phys-'+r.id);const out=document.getElementById('ecart-'+r.id);if(inp&&out)inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});});
             }catch(e){console.error(e);if(sum)sum.innerHTML=`<span style="color:#b91c1c;">Erreur : ${e.message}</span>`;}
         }
@@ -1416,11 +1517,24 @@
             const input=document.getElementById('phys-'+mouvementId); const stockPhysique=Number(input?.value);
             if(!Number.isFinite(stockPhysique)||stockPhysique<0){alert('Stock physique invalide.');return;}
             try{
-                const {error}=await dbCloud.rpc('enregistrer_controle_vente',{p_mouvement_id:mouvementId,p_produit_id:produitId,p_vente_date:dateVente,p_assistant_id:null,p_assistant:assistant,p_produit_nom:produit,p_quantite_vendue:quantiteVendue,p_stock_attendu:stockAttendu,p_stock_physique:stockPhysique});
+                const {data,error}=await dbCloud.rpc('enregistrer_controle_vente',{p_mouvement_id:mouvementId,p_produit_id:produitId,p_vente_date:dateVente,p_assistant_id:null,p_assistant:assistant,p_produit_nom:produit,p_quantite_vendue:quantiteVendue,p_stock_attendu:stockAttendu,p_stock_physique:stockPhysique});
                 if(error)throw error;
                 const out=document.getElementById('ecart-'+mouvementId); if(out)out.textContent=(stockPhysique-stockAttendu).toLocaleString('fr-FR');
-                alert('Pointage enregistré.');
+                await chargerControleVentesJour();
+                alert(stockPhysique===stockAttendu?'Pointage enregistré : stock conforme.':'Écart enregistré. Le stock système n’a pas encore été modifié. Utilisez « Corriger stock » après vérification.');
             }catch(e){alert('Impossible d’enregistrer le pointage : '+e.message);}
+        }
+
+        async function corrigerStockDepuisControle(controleId){
+            if(!controleId){alert('Identifiant de contrôle manquant. Rechargez le pointage puis réessayez.');return;}
+            if(!confirm('Confirmer la correction du stock à partir de l’écart pointé ? La correction sera ajoutée au stock actuel afin de préserver les ventes et réapprovisionnements intervenus depuis la date contrôlée.'))return;
+            try{
+                const {data,error}=await dbCloud.rpc('corriger_stock_controle_vente',{p_controle_id:controleId,p_observation:'Correction depuis le contrôle physique des ventes'});
+                if(error)throw error;
+                await Promise.all([chargerControleVentesJour(), chargerMouvementsCaisse(true)]);
+                if(typeof chargerInventaire==='function')await chargerInventaire();
+                alert(`Stock corrigé. Variation appliquée : ${Number(data?.ecart||0).toLocaleString('fr-FR')} unité(s). Stock actuel après correction : ${Number(data?.stock_apres||0).toLocaleString('fr-FR')}.`);
+            }catch(e){alert('Correction refusée : '+(e?.message||e));}
         }
 
         async function openAdminSubSection(sectionId) {
@@ -1518,9 +1632,9 @@
 
         async function exporterDonnees() {
             try {
-                const { data: inv } = await dbCloud.from("inventaire").select("*");
-                const { data: ventes } = await dbCloud.from("historique_ventes").select("*");
-                const { data: mouv } = await dbCloud.from("mouvements_stock").select("*");
+                const inv = await lireToutesLesLignes(() => dbCloud.from("inventaire").select("*").order("id", { ascending: true }));
+                const ventes = await lireToutesLesLignes(() => dbCloud.from("historique_ventes").select("*").order("id", { ascending: true }));
+                const mouv = await lireToutesLesLignes(() => dbCloud.from("mouvements_stock").select("*").order("id", { ascending: true }));
                 const { data: users } = await dbCloud.from("utilisateurs").select("*");
                 const sauvegarde = { version:1, date:new Date().toISOString(), inventaire:inv, historique_ventes:ventes, mouvements_stock:mouv, utilisateurs:users };
                 const blob = new Blob([JSON.stringify(sauvegarde, null, 2)], { type:"application/json" });
@@ -1652,7 +1766,12 @@
             const reapps = mouvementsStock.filter(m => m.type === "REAPPRO");
             if (reapps.length === 0) { container.innerHTML = "<p style='color:#718096;text-align:center;'>Aucun reapprovisionnement.</p>"; return; }
             container.innerHTML = reapps.map(r => {
-                return `<div class="list-item" style="font-size:0.85rem;background:#fffbeb;border-left:3px solid var(--warning);padding:8px;margin-bottom:5px;"><div><b>${r.produit}</b><br><small>Le ${r.date}</small><br>Auteur : <b>${r.assistant}</b></div><div style="text-align:right;"><span style="color:#b45309;font-weight:bold;">+ ${parseFloat(r.quantite)} u.</span></div></div>`;
+                // Database values are untrusted text; escape before HTML insertion.
+                const produit = escapeHtml(r.produit);
+                const date = escapeHtml(r.date);
+                const assistant = escapeHtml(r.assistant);
+                const quantite = Number.isFinite(Number(r.quantite)) ? Number(r.quantite) : 0;
+                return `<div class="list-item" style="font-size:0.85rem;background:#fffbeb;border-left:3px solid var(--warning);padding:8px;margin-bottom:5px;"><div><b>${produit}</b><br><small>Le ${date}</small><br>Auteur : <b>${assistant}</b></div><div style="text-align:right;"><span style="color:#b45309;font-weight:bold;">+ ${quantite} u.</span></div></div>`;
             }).join("");
         }
 
@@ -1759,9 +1878,11 @@
             const styles = {
                 "RESOLU": "background:#dcfce7;color:#166534;",
                 "JUSTIFIE": "background:#dbeafe;color:#1d4ed8;",
-                "A_SUIVRE": "background:#f3e8ff;color:#7e22ce;"
+                "A_SUIVRE": "background:#f3e8ff;color:#7e22ce;",
+                "CONFORME": "background:#dcfce7;color:#166534;",
+                "CORRIGE": "background:#e0f2fe;color:#075985;"
             };
-            const labels = { "RESOLU": "Resolu", "JUSTIFIE": "Justifie", "A_SUIVRE": "A suivre" };
+            const labels = { "RESOLU": "Resolu", "JUSTIFIE": "Justifie", "A_SUIVRE": "A suivre", "CONFORME": "Conforme", "CORRIGE": "Corrigé" };
             const s = styles[statut] || "background:#fef3c7;color:#92400e;";
             const l = labels[statut] || "A analyser";
             return `<span style="${s}padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;">${l}</span>`;
@@ -1773,7 +1894,7 @@
             tbody.innerHTML = "";
             const filtreInput = document.getElementById("filter-manquants");
             const filtreTexte = filtreInput ? filtreInput.value.toLowerCase().trim() : "";
-            const { data, error } = await dbCloud.from("controles_inventaire").select("*").neq("ecart",0).order("date_controle",{ascending:false});
+            const { data, error } = await dbCloud.from("controles_inventaire_derniers").select("*").neq("ecart",0).order("date_controle",{ascending:false});
             if (error) { console.error(error); tbody.innerHTML = "<tr><td colspan='9'>Erreur</td></tr>"; return; }
             let ecarts = data || [];
             const pertes = ecarts.filter(c => Number(c.ecart) < 0).reduce((s,c) => s + Math.abs(Number(c.valeur_ecart||0)),0);
@@ -1788,7 +1909,7 @@
             if (ecarts.length === 0) { tbody.innerHTML = "<tr><td colspan='9'>Aucun ecart.</td></tr>"; return; }
             ecarts.forEach(c => {
                 const tr = document.createElement("tr");
-                tr.innerHTML = `<td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${c.produit_nom}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart < 0 ? "var(--danger)" : "var(--success)"};">${c.ecart}</td><td>${c.valeur_ecart||0} Fc</td><td>${badgeStatut(c.statut)}</td><td>${c.auteur||""}</td><td><button onclick='ouvrirAnalyseInventaire(${c.id})' style="background:#2563eb;width:auto;padding:5px 10px;">Analyser</button></td>`;
+                tr.innerHTML = `<td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${escapeHtml(c.produit_nom)}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart < 0 ? "var(--danger)" : "var(--success)"};">${c.ecart}</td><td>${c.valeur_ecart||0} Fc</td><td>${badgeStatut(c.statut)}</td><td>${escapeHtml(c.auteur||"")}</td><td><button onclick='ouvrirAnalyseInventaire(${c.id})' style="background:#2563eb;width:auto;padding:5px 10px;">Analyser</button></td>`;
                 tbody.appendChild(tr);
             });
         }
@@ -1873,7 +1994,9 @@
                 const styleNom = estProchePeremption ? "color:#e53e3e;font-weight:bold;" : "";
                 const affichageDate = p.peremption ? `<br><small style="color:#718096;">Exp: ${p.peremption.split("-").reverse().join("/")}</small>` : "";
                 const statutInv = p.statut_inventaire || "NON_INSPECTE";
-                const badgeControle = statutInv === "CONFORME"
+                const badgeControle = statutInv === "CORRIGE"
+                    ? "<span class='badge' style='background:#E0F2FE;color:#075985;padding:6px 10px;'>🔵 Corrigé</span>"
+                    : statutInv === "CONFORME"
                     ? "<span class='badge' style='background:#DCFCE7;color:#166534;padding:6px 10px;'>🟢 Conforme</span>"
                     : statutInv === "A_SURVEILLER"
                         ? "<span class='badge' style='background:#FFEDD5;color:#9A3412;padding:6px 10px;'>🟠 A surveiller</span>"
@@ -1882,7 +2005,7 @@
                 if (rolePeutGerer()) {
                     celluleControle = `<td><button onclick='lancerControleInventaire(${p.id});event.stopPropagation();' style="width:auto;margin:0;padding:4px 8px;font-size:0.8rem;background:none;border:none;cursor:pointer;">${badgeControle}</button></td>`;
                 }
-                const trContent = `<td style="color:#64748b;font-weight:bold;">${compteurLigne}</td><td><span style="${styleNom}">${p.nom}</span>${affichageDate}</td><td><small style="color:#475569;">${escapeHtml(normaliserCategorieProduit(p.categorie)||"À classer")}</small></td><td><span class="badge ${stockEstCritique(p.stock, p.categorie) ? "alert" : "ok"}">${nombre(p.stock)}</span></td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pua||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${puatot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pvu||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${pvutot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#e2e8f0;">${pvevo.toFixed(2).replace(/\.00$/,"")} Fc<br><small>(${qteVendue} vendus)</small></td><td style="color:#38a169;background:#f0fff4;">${beneficeGeneres} Fc</td>${celluleControle}`;
+                const trContent = `<td style="color:#64748b;font-weight:bold;">${compteurLigne}</td><td><span style="${styleNom}">${escapeHtml(p.nom)}</span>${affichageDate}</td><td><small style="color:#475569;">${escapeHtml(normaliserCategorieProduit(p.categorie)||"À classer")}</small></td><td><span class="badge ${stockEstCritique(p.stock, p.categorie) ? "alert" : "ok"}">${nombre(p.stock)}</span></td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pua||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${puatot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pvu||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${pvutot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#e2e8f0;">${pvevo.toFixed(2).replace(/\.00$/,"")} Fc<br><small>(${qteVendue} vendus)</small></td><td style="color:#38a169;background:#f0fff4;">${beneficeGeneres} Fc</td>${celluleControle}`;
                 if (tbodyAst) {
                     const tr = document.createElement("tr"); tr.className = "clickable-row"; tr.innerHTML = trContent;
                     if (rolePeutGerer()) { tr.style.cursor = "pointer"; tr.onclick = () => { switchScreen("admin"); openAdminSubSection("sub-admin-logistique"); selectProduct(p.id, "adm"); }; }
@@ -1915,19 +2038,31 @@
             produitControleActuel = null;
         }
 
+        let controleEnvoiEnCours = false;
         async function validerControleInventaire() {
+            // Anti double-clic : un seul envoi à la fois (évite les contrôles en double).
+            if (controleEnvoiEnCours) return;
+            controleEnvoiEnCours = true;
+            const btnCtrl = document.getElementById("btn-valider-controle"); if (btnCtrl) btnCtrl.disabled = true;
+            try { await validerControleInventaireInterne(); }
+            finally { controleEnvoiEnCours = false; if (btnCtrl) btnCtrl.disabled = false; }
+        }
+
+        async function validerControleInventaireInterne() {
             if (!produitControleActuel) { alert("Aucun produit selectionne"); return; }
+            // Un champ vide ne doit jamais compter comme 0 (sinon faux écart = tout le stock).
+            const brutStock = String(document.getElementById("ctrl-stock-physique").value || "").trim().replace(",", ".");
+            const stockPhysique = Number(brutStock);
+            if (brutStock === "" || !Number.isFinite(stockPhysique) || stockPhysique < 0) { alert("Saisissez le stock physique compté (nombre supérieur ou égal à 0)."); return; }
             inventaireActuel = await recupererOuCreerInventaireEnCours();
             if (!inventaireActuel) { alert("Impossible de recuperer l inventaire."); return; }
             const producto = produitControleActuel;
             const stockTheorique = nombre(producto.stock);
-            const stockPhysique = nombre(document.getElementById("ctrl-stock-physique").value);
-            if (isNaN(stockPhysique) || stockPhysique < 0) { alert("Stock physique invalide"); return; }
             const ecart = stockPhysique - stockTheorique;
             const valeurEcart = ecart * nombre(producto.pua);
             try {
                 const payload={p_produit_id:producto.id,p_stock_physique:stockPhysique,p_cause:null,p_observation:"Contrôle tournant",p_auteur:utilisateurConnecte.nom};
-                if(!reseauDisponible()){producto.stock=stockPhysique;await enqueueOfflineOperation("CONTROLE",payload);fermerControleInventaire();alert("Contrôle enregistré hors-ligne. Il sera synchronisé automatiquement.");return;}
+                if(!reseauDisponible()){await enqueueOfflineOperation("CONTROLE",payload);fermerControleInventaire();alert("Contrôle enregistré hors-ligne. Il sera synchronisé automatiquement.");return;}
                 const { data, error } = await dbCloud.rpc("enregistrer_controle_tournant", payload);
                 if (error) throw error;
                 if (!data || data.success !== true) throw new Error("Le contrôle n'a pas été confirmé par Supabase.");
@@ -1998,7 +2133,7 @@
 
         async function mettreAJourResumeInventaire(inventaireId) {
             const { count: totalActifs } = await dbCloud.from("inventaire").select("*",{count:"exact",head:true}).eq("actif",true);
-            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inventaireId);
+            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inventaireId).is("remplace_par",null);
             const listeControles = controles || [];
             const produitsControlesUniques = [...new Set(listeControles.map(c => c.produit_id))];
             const nbControles = produitsControlesUniques.length;
@@ -2029,12 +2164,12 @@
             try { const d = await chargerDonneesInventaire(id); inv = d.inventaire; controles = d.controles; }
             catch(e) { contenu.innerHTML = "Impossible de charger."; return; }
             const pourcentage = inv.nb_produits_actifs > 0 ? Math.round((inv.nb_produits_controles / inv.nb_produits_actifs) * 100) : 0;
-            let html = `<div style="margin-bottom:20px;"><div style="font-size:24px;font-weight:bold;color:#065f46;">Inventaire #${inv.id}</div><div style="line-height:1.8;color:#555;"><div>Auteur : <b>${inv.auteur}</b></div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Fin : ${inv.date_cloture ? new Date(inv.date_cloture).toLocaleString("fr-FR") : "En cours"}</div></div></div>`;
+            let html = `<div style="margin-bottom:20px;"><div style="font-size:24px;font-weight:bold;color:#065f46;">Inventaire #${inv.id}</div><div style="line-height:1.8;color:#555;"><div>Auteur : <b>${escapeHtml(inv.auteur)}</b></div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Fin : ${inv.date_cloture ? new Date(inv.date_cloture).toLocaleString("fr-FR") : "En cours"}</div></div></div>`;
             html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;"><div class="card" style="text-align:center;"><div style="font-size:24px;font-weight:bold;">${inv.nb_produits_actifs||0}</div><div>Actifs</div></div><div class="card" style="text-align:center;"><div style="font-size:24px;font-weight:bold;">${inv.nb_produits_controles||0}</div><div>Controles</div></div><div class="card" style="text-align:center;"><div style="font-size:24px;font-weight:bold;">${inv.nb_ecarts||0}</div><div>Ecarts</div></div></div>`;
             html += `<div style="margin-bottom:15px;"><div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:6px;"><span>Progression</span><span>${pourcentage}%</span></div><div style="height:16px;background:#e5e7eb;border-radius:10px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
             html += "<div style='overflow-x:auto;'><table class='table'><thead><tr><th>Date</th><th>Medicament</th><th>Theorique</th><th>Physique</th><th>Ecart</th><th>Valeur</th><th>Statut</th></tr></thead><tbody>";
             controles.forEach(c => {
-                html += `<tr><td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${c.produit_nom}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart<0?"#dc2626":c.ecart>0?"#16a34a":"#374151"};">${c.ecart}</td><td>${nombre(c.valeur_ecart||0)} Fc</td><td>${badgeStatut(c.statut)}</td></tr>`;
+                html += `<tr${c.remplace_par?' style="opacity:.55;text-decoration:line-through;"':''}><td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${escapeHtml(c.produit_nom)}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart<0?"#dc2626":c.ecart>0?"#16a34a":"#374151"};">${c.ecart}</td><td>${nombre(c.valeur_ecart||0)} Fc</td><td>${c.remplace_par?'<span style="background:#e5e7eb;color:#475569;padding:2px 8px;border-radius:10px;font-size:.75rem;">Remplacé</span>':badgeStatut(c.statut)}</td></tr>`;
             });
             html += "</tbody></table></div>";
             contenu.innerHTML = html;
@@ -2057,7 +2192,7 @@
             if (!data || data.length === 0) { zone.innerHTML = "<div style='color:#718096;'>Aucun inventaire en cours.</div>"; return; }
             const inv = data[0];
             const { count: produitsActifs } = await dbCloud.from("inventaire").select("*",{count:"exact",head:true}).eq("actif",true);
-            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inv.id);
+            const { data: controles } = await dbCloud.from("controles_inventaire").select("produit_id,ecart,valeur_ecart").eq("inventaire_id",inv.id).is("remplace_par",null);
             const liste = controles || [];
             const produitsControles = [...new Set(liste.map(c => c.produit_id))];
             const nbControles = produitsControles.length;
@@ -2065,7 +2200,7 @@
             const nbEcarts = liste.filter(c => Number(c.ecart) !== 0).length;
             const pertes = liste.filter(c => Number(c.ecart) < 0).reduce((s,c) => s + Math.abs(Number(c.valeur_ecart||0)),0);
             const surplus = liste.filter(c => Number(c.ecart) > 0).reduce((s,c) => s + Number(c.valeur_ecart||0),0);
-            zone.innerHTML = `<div style="line-height:1.9;"><div>Inventaire #${inv.id}</div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Auteur : ${inv.auteur}</div><hr><div>Actifs : ${produitsActifs}</div><div>Controles : ${nbControles} / ${produitsActifs}</div><div>Avancement : ${pourcentage}%</div><div>Ecarts : ${nbEcarts}</div><div>Pertes : ${nombre(pertes)} Fc</div><div>Surplus : ${nombre(surplus)} Fc</div><div style="margin-top:12px;height:14px;background:#e5e7eb;border-radius:8px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
+            zone.innerHTML = `<div style="line-height:1.9;"><div>Inventaire #${inv.id}</div><div>Debut : ${new Date(inv.date_inventaire).toLocaleString("fr-FR")}</div><div>Auteur : ${escapeHtml(inv.auteur)}</div><hr><div>Actifs : ${produitsActifs}</div><div>Controles : ${nbControles} / ${produitsActifs}</div><div>Avancement : ${pourcentage}%</div><div>Ecarts : ${nbEcarts}</div><div>Pertes : ${nombre(pertes)} Fc</div><div>Surplus : ${nombre(surplus)} Fc</div><div style="margin-top:12px;height:14px;background:#e5e7eb;border-radius:8px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
         }
 
         async function chargerHistoriqueInventaires() {
@@ -2289,10 +2424,6 @@
             try{if(!reseauDisponible()){await enqueueOfflineOperation('PAIEMENT_CREDIT',payload);fermerPaiementCredit();alert('Paiement de crédit enregistré hors-ligne.');return;} const {error}=await dbCloud.rpc('enregistrer_paiement_credit',payload);if(error)throw error;fermerPaiementCredit();await chargerFinanceDashboard();alert('Paiement enregistré.')}catch(e){alert('Erreur paiement : '+e.message)}
         }
 
-        function dateLocaleISO(d){
-            const x=new Date(d); const off=x.getTimezoneOffset();
-            return new Date(x.getTime()-off*60000).toISOString().slice(0,10);
-        }
         function obtenirPeriodeFinance(mode){
             const now=new Date();
             const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
@@ -2377,14 +2508,14 @@
                 const d=periodRes.data||{};
                 const briefingData=briefingRes.data||{};
                 const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
-                const ca=nombre(d.ventes_totales), marge=nombre(d.marge_brute), credit=nombre(d.dettes_creees), dep=nombre(d.depenses), net=nombre(d.net_encaisse_ajuste), margePct=ca?marge/ca*100:0;
+                const ca=nombre(d.ventes_totales), marge=nombre(d.marge_brute), credit=nombre(d.dettes_creees), dep=nombre(d.depenses), net=nombre(d.net_encaisse_ajuste), beneficeApresDepenses=marge-dep, margePct=ca?marge/ca*100:0;
                 const tickets=Number(d.tickets||0), panier=tickets?ca/tickets:0;
                 const stockValue=inventaire.filter(p=>p.actif!==false).reduce((s,p)=>s+nombre(p.stock)*nombre(p.pua),0);
                 const crit=inventaire.filter(p=>p.actif!==false&&stockEstCritique(p.stock,p.categorie)).length;
                 const exp=inventaire.filter(p=>p.actif!==false&&p.peremption&&((new Date(p.peremption)-new Date())/86400000)<=90).length;
                 renderBriefingFromSummary(briefingData);
-                if(k)k.innerHTML=[['💰 Ventes totales',money(ca)],['📈 Marge brute',money(marge)],['%',margePct.toFixed(1)+' %'],['🧾 Tickets',tickets],['🛒 Panier moyen',money(panier)],['📦 Stock immobilisé',money(stockValue)],['💳 Dettes',money(credit)],['💸 Dépenses',money(dep)],['💵 Net encaissé ajusté',money(net)],['🔴 Ruptures',crit],['⏳ Péremptions <90j',exp]].map(x=>`<div class="card" style="margin:0;text-align:center;background:#fff;"><div style="font-size:.72rem;color:#64748b;font-weight:700;">${x[0]}</div><div style="font-size:1.15rem;font-weight:800;margin-top:5px;">${x[1]}</div></div>`).join('');
-                if(summary)summary.innerHTML=`<div style="font-size:.82rem;color:#64748b;margin-bottom:8px;">${libellePeriodeFinance(periode)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"><div style="padding:10px;background:white;border-radius:8px;"><small>Ventes totales</small><br><b>${money(ca)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dettes créées</small><br><b style="color:#b45309;">${money(credit)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dépenses</small><br><b style="color:#b45309;">${money(dep)}</b></div><div style="padding:10px;background:#dcfce7;border-radius:8px;"><small>Net / encaissé ajusté</small><br><b style="color:#166534;font-size:1.1rem;">${money(net)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Règlements de crédits</small><br><b>${money(d.reglements_credits)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dette restante</small><br><b>${money(d.dette_restante)}</b></div></div>`;
+                if(k)k.innerHTML=[['💰 Ventes totales',money(ca)],['💚 Bénéfice brut',money(marge)],['📉 Bénéfice après dépenses (estimé)',money(beneficeApresDepenses)],['%',margePct.toFixed(1)+' %'],['🧾 Tickets',tickets],['🛒 Panier moyen',money(panier)],['📦 Stock immobilisé',money(stockValue)],['💳 Dettes',money(credit)],['💸 Dépenses',money(dep)],['💵 Net encaissé ajusté',money(net)],['🔴 Ruptures',crit],['⏳ Péremptions <90j',exp]].map(x=>`<div class="card" style="margin:0;text-align:center;background:#fff;"><div style="font-size:.72rem;color:#64748b;font-weight:700;">${x[0]}</div><div style="font-size:1.15rem;font-weight:800;margin-top:5px;">${x[1]}</div></div>`).join('');
+                if(summary)summary.innerHTML=`<div style="font-size:.82rem;color:#64748b;margin-bottom:8px;">${libellePeriodeFinance(periode)}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;"><div style="padding:10px;background:white;border-radius:8px;"><small>Ventes totales</small><br><b>${money(ca)}</b></div><div style="padding:10px;background:#dcfce7;border-radius:8px;"><small>Bénéfice brut</small><br><b style="color:#166534;">${money(marge)}</b></div><div style="padding:10px;background:#f0fdf4;border-radius:8px;"><small>Bénéfice après dépenses (estimé)</small><br><b style="color:${beneficeApresDepenses<0?'#b91c1c':'#166534'};">${money(beneficeApresDepenses)}</b><br><small style="color:#64748b;">Marge brute − dépenses de la période</small></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dettes créées</small><br><b style="color:#b45309;">${money(credit)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dépenses</small><br><b style="color:#b45309;">${money(dep)}</b></div><div style="padding:10px;background:#dcfce7;border-radius:8px;"><small>Net / encaissé ajusté</small><br><b style="color:#166534;font-size:1.1rem;">${money(net)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Règlements de crédits</small><br><b>${money(d.reglements_credits)}</b></div><div style="padding:10px;background:white;border-radius:8px;"><small>Dette restante</small><br><b>${money(d.dette_restante)}</b></div></div>`;
                 const rows=Array.isArray(d.assistants)?d.assistants:[];
                 if(byAssistant)byAssistant.innerHTML=rows.length?`<b>Performance par assistant</b><div style="margin-top:6px;overflow:auto;"><table style="width:100%;border-collapse:collapse;"><thead><tr><th style="text-align:left;padding:6px;">Assistant</th><th style="padding:6px;">Ventes</th><th style="padding:6px;">Dettes</th><th style="padding:6px;">Dépenses</th><th style="padding:6px;">Net</th></tr></thead><tbody>${rows.map(a=>`<tr><td style="padding:6px;border-top:1px solid #e2e8f0;">${a.assistant||'Système'}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;">${money(a.ventes)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;">${money(a.dettes)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;">${money(a.depenses)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right;font-weight:700;">${money(a.net)}</td></tr>`).join('')}</tbody></table></div>`:'<span style="color:#64748b;">Aucune vente sur cette période.</span>';
                 // Cache léger pour les widgets déjà présents, sans déclencher de nouvelles requêtes lourdes.
@@ -2393,6 +2524,20 @@
                 renderExpensesFromSummary(d);
                 renderCashDashboardFromSummary(d);
             }catch(e){console.error(e);if(k)k.innerHTML='<div class="card" style="color:#b91c1c;">Impossible de charger les finances : '+e.message+'</div>';if(summary)summary.innerHTML='<span style="color:#b91c1c;">'+e.message+'</span>'}
+        }
+        async function chargerJournalAuditPharmaSys(){
+            const el=document.getElementById('pharmasys-audit-log');
+            if(!el)return;
+            if(!dbCloud){el.textContent='Connexion indisponible.';return;}
+            el.innerHTML='<span style="color:#64748b;">Chargement du journal...</span>';
+            try{
+                const {data,error}=await dbCloud.from('journal_audit_pharmasys').select('created_at,actor_user_id,actor_role,action,entity_type,entity_id,ticket_id,reason,before_data,after_data').order('created_at',{ascending:false}).limit(40);
+                if(error)throw error;
+                const rows=Array.isArray(data)?data:[];
+                if(!rows.length){el.innerHTML='<span style="color:#64748b;">Aucun événement enregistré pour le moment.</span>';return;}
+                const safe=v=>escapeHtml(String(v??'—'));
+                el.innerHTML='<div style="overflow:auto;max-height:320px;"><table style="width:100%;border-collapse:collapse;font-size:.8rem;"><thead><tr><th style="text-align:left;padding:6px;">Date</th><th style="text-align:left;padding:6px;">Action</th><th style="text-align:left;padding:6px;">Ticket / ligne</th><th style="text-align:left;padding:6px;">Acteur</th><th style="text-align:left;padding:6px;">Détail</th></tr></thead><tbody>'+rows.map(r=>'<tr><td style="padding:6px;border-top:1px solid #e2e8f0;white-space:nowrap;">'+safe(new Date(r.created_at).toLocaleString('fr-FR'))+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe(r.action)+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe(r.ticket_id||r.entity_id)+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe((r.actor_role||'—')+' #'+(r.actor_user_id??'—'))+'</td><td style="padding:6px;border-top:1px solid #e2e8f0;">'+safe(r.reason||'Opération enregistrée')+'</td></tr>').join('')+'</tbody></table></div>';
+            }catch(e){console.error('Journal audit PharmaSys:',e);el.innerHTML='<span style="color:#b91c1c;">Journal indisponible : '+escapeHtml(e.message||String(e))+'</span>';}
         }
         function renderCashDashboardFromSummary(d){
             const el=document.getElementById('cash-dashboard'); if(!el)return;
@@ -2477,7 +2622,7 @@
             try{const {data,error}=await dbCloud.from('mouvements_caisse').select('*').order('created_at',{ascending:false}).limit(PERF_LIMITS.cash);if(error)throw error;financeCashCache=fluxVisiblesPourUtilisateur(data||[]);perfCache.cash=financeCashCache;perfCache.cashAt=Date.now();if(typeof renderMouvementsCaisse==='function')renderMouvementsCaisse();}catch(e){console.warn('Chargement mouvements caisse:',e);}
         }
 
-        function renderMouvementsCaisse(){
+        async function renderMouvementsCaisse(){
             const el=document.getElementById('shared-liste-mouvements-caisse'); if(!el)return;
             const filtre=(document.getElementById('filter-mouvements')?.value||'').toLowerCase().trim();
             let arr=mouvementsDansPeriode(mouvementsCaisseCache);
@@ -2486,12 +2631,33 @@
             const sol=arr.reduce((s,m)=>s+(m.type==='ENTREE'?1:-1)*nombre(m.montant),0);
             if(k)k.innerHTML=`Caisse<b>${sol.toFixed(0)} Fc</b>`;
             const r=document.getElementById('movement-kpi-refunds');
-            const x=arr.filter(m=>m.nature==='REMBOURSEMENT').reduce((s,m)=>s+nombre(m.montant),0);
-            if(r)r.innerHTML=`Remboursements<b>${x.toFixed(0)} Fc</b>`;
+            const x=arr.filter(m=>m.nature==='REMBOURSEMENT' && m.type==='SORTIE').reduce((s,m)=>s+nombre(m.montant),0);
+            if(r)r.innerHTML=`Remboursements<b>${x.toLocaleString('fr-FR')} Fc</b>`;
+            const b=document.getElementById('movement-kpi-benefit');
+            if(b)b.innerHTML='Bénéfice<b>Chargement…</b>';
+            try{
+                const {debut,fin}=periodeMouvements();
+                const d0=dateLocaleISO(debut), d1=dateLocaleISO(fin);
+                const {data,error}=await dbCloud.rpc('get_finance_period_summary',{p_date_debut:d0,p_date_fin:d1});
+                if(error)throw error;
+                if(b)b.innerHTML=`Bénéfice<b>${nombre(data?.marge_brute).toLocaleString('fr-FR')} Fc</b>`;
+                if(k)k.innerHTML=`Caisse<b>${(nombre(data?.caisse_entrees)-nombre(data?.caisse_sorties)).toLocaleString('fr-FR')} Fc</b>`;
+                // Récupération dédiée des remboursements : ne pas dépendre du cache
+                // filtré de l'historique, qui peut masquer les écritures d'un autre rôle.
+                const finExclusive=new Date(fin); finExclusive.setDate(finExclusive.getDate()+1);
+                const refundRes=await dbCloud.from('mouvements_caisse').select('montant,type,nature,created_at')
+                  .eq('nature','REMBOURSEMENT').eq('type','SORTIE')
+                  .gte('created_at',debut.toISOString()).lt('created_at',finExclusive.toISOString());
+                if(!refundRes.error){
+                  const totalRembourse= (refundRes.data||[]).reduce((s,m)=>s+nombre(m.montant),0);
+                  if(r)r.innerHTML=`Remboursements<b>${totalRembourse.toLocaleString('fr-FR')} Fc</b>`;
+                }
+            }catch(e){if(b)b.innerHTML='Bénéfice<b>Indisponible</b>';console.warn('KPI bénéfice flux:',e);}
             if(!arr.length){el.innerHTML='<p style="text-align:center;color:#718096;">Aucun mouvement financier sur cette période.</p>';return;}
             el.innerHTML=arr.map(m=>{const entree=m.type==='ENTREE';const nature=m.nature||'MANUEL';return `<div class="list-item" style="background:#f8fafc;border-left:4px solid ${entree?'#16a34a':'#dc2626'};padding:9px 12px;margin-bottom:6px;border-radius:6px;font-size:.85rem;"><div><b>${entree?'+':'-'}${nombre(m.montant)} Fc</b> · ${m.mode||'ESPECES'} · <span style="font-weight:700;">${nature}</span><br><small>${m.created_at?new Date(m.created_at).toLocaleString('fr-FR'):''} · ${m.assistant||'Système'}</small><br><span>${m.motif||''}</span>${m.ticket_id?`<br><small>Ticket : ${m.ticket_id}</small>`:''}${m.reference_id?` · <small>Réf : ${m.reference_id}</small>`:''}</div></div>`}).join('');
         }
-        async function chargerTopsAvances(type){const el=document.getElementById('advanced-tops');if(!el)return;const lines={};financeTicketsCache.forEach(t=>{});try{const {data,error}=await dbCloud.from('ticket_lignes').select('*').eq('statut','VALIDE');if(error)throw error;const now=Date.now(), agg={};(data||[]).forEach(l=>{const id=l.produit_id;if(!agg[id])agg[id]={nom:l.nom,qte:0,ca:0,marge:0};agg[id].qte+=nombre(l.quantite);agg[id].ca+=nombre(l.total);agg[id].marge+=nombre(l.profit)});let arr=Object.values(agg);if(type==='rentabilite')arr.sort((a,b)=>b.marge-a.marge);else if(type==='categories'){const cats={};(data||[]).forEach(l=>{const prod=inventaire.find(p=>String(p.id)===String(l.produit_id));const c=prod?.categorie||'Non classé';if(!cats[c])cats[c]={nom:c,qte:0,ca:0,marge:0};cats[c].qte+=nombre(l.quantite);cats[c].ca+=nombre(l.total);cats[c].marge+=nombre(l.profit)});arr=Object.values(cats).sort((a,b)=>b.ca-a.ca)}else if(type==='dormants')arr=inventaire.filter(p=>p.actif!==false).map(p=>{const a=agg[p.id]||{qte:0,ca:0,marge:0};return{nom:p.nom,qte:a.qte,ca:a.ca,marge:a.marge,stock:nombre(p.stock),immobilise:nombre(p.stock)*nombre(p.pua)}}).filter(x=>x.qte===0||x.stock>10).sort((a,b)=>(b.immobilise-a.immobilise));else arr.sort((a,b)=>b.qte-a.qte);arr=arr.slice(0,10);el.innerHTML=arr.length?`<table class="table"><thead><tr><th>#</th><th>Produit</th><th>Qté</th><th>CA</th><th>Marge</th>${type==='dormants'?'<th>Immobilisé</th>':''}</tr></thead><tbody>${arr.map((x,i)=>`<tr><td>${i+1}</td><td><b>${x.nom}</b></td><td>${x.qte.toFixed(0)}</td><td>${x.ca.toFixed(0)} Fc</td><td>${x.marge.toFixed(0)} Fc</td>${type==='dormants'?`<td>${x.immobilise.toFixed(0)} Fc</td>`:''}</tr>`).join('')}</tbody></table>`:'<p>Aucune donnée.</p>';renderMarginMatrix(agg)}catch(e){el.innerHTML='<p style="color:#b91c1c;">Erreur tops : '+e.message+'</p>'}}
+        let topsAvancesLimite=10, topsAvancesType='ventes', topsDormantJours=90;function changerJoursDormants(v){topsDormantJours=Number(v)||90;chargerTopsAvances('dormants')}function changerLimiteTops(v){topsAvancesLimite=Number(v)||10;chargerTopsAvances(topsAvancesType)}function selecteurLimiteTops(total,shown){return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;"><small style="color:#64748b;">${shown} affiché(s) sur ${total}</small>${topsAvancesType==='dormants'?`<label style="font-size:.85rem;">Sans vente depuis : <select onchange="changerJoursDormants(this.value)" style="width:auto;display:inline-block;padding:4px 8px;">${[30,60,90,180].map(n=>`<option value="${n}"${n===topsDormantJours?' selected':''}>${n} j</option>`).join('')}</select></label>`:''}<label style="font-size:.85rem;">Afficher : <select onchange="changerLimiteTops(this.value)" style="width:auto;display:inline-block;padding:4px 8px;">${[10,25,50,100].map(n=>`<option value="${n}"${n===topsAvancesLimite?' selected':''}>${n}</option>`).join('')}</select></label></div>`}
+        async function chargerTopsAvances(type){type=type||topsAvancesType;topsAvancesType=type;const el=document.getElementById('advanced-tops');if(!el)return;const lines={};financeTicketsCache.forEach(t=>{});try{const data=await lireToutesLesLignes(()=>dbCloud.from('ticket_lignes').select('*').eq('statut','VALIDE').order('id',{ascending:true}));const now=Date.now(), agg={};(data||[]).forEach(l=>{const id=l.produit_id;if(!agg[id])agg[id]={nom:l.nom,qte:0,ca:0,marge:0};agg[id].qte+=nombre(l.quantite);agg[id].ca+=nombre(l.total);agg[id].marge+=nombre(l.profit)});let arr=Object.values(agg);if(type==='rentabilite')arr.sort((a,b)=>b.marge-a.marge);else if(type==='categories'){const cats={};(data||[]).forEach(l=>{const prod=inventaire.find(p=>String(p.id)===String(l.produit_id));const c=prod?.categorie||'Non classé';if(!cats[c])cats[c]={nom:c,qte:0,ca:0,marge:0};cats[c].qte+=nombre(l.quantite);cats[c].ca+=nombre(l.total);cats[c].marge+=nombre(l.profit)});arr=Object.values(cats).sort((a,b)=>b.ca-a.ca)}else if(type==='dormants'){const coupure=Date.now()-topsDormantJours*86400000;const vendus=new Set((data||[]).filter(l=>new Date(l.created_at).getTime()>=coupure).map(l=>String(l.produit_id)));arr=inventaire.filter(p=>p.actif!==false&&nombre(p.stock)>0&&!vendus.has(String(p.id))).map(p=>({nom:p.nom,stock:nombre(p.stock),immobilise:nombre(p.stock)*nombre(p.pua)})).sort((a,b)=>b.immobilise-a.immobilise)}else arr.sort((a,b)=>b.qte-a.qte);const totalTops=arr.length;arr=arr.slice(0,topsAvancesLimite);el.innerHTML=arr.length?`${selecteurLimiteTops(totalTops,arr.length)}<div style="max-height:70vh;overflow:auto;"><table class="table"><thead><tr><th>#</th><th>Produit</th>${type==='dormants'?'<th>Stock</th><th>Immobilisé</th>':'<th>Qté</th><th>CA</th><th>Marge</th>'}</tr></thead><tbody>${arr.map((x,i)=>`<tr><td>${i+1}</td><td><b>${escapeHtml(x.nom)}</b></td>${type==='dormants'?`<td>${x.stock}</td><td>${x.immobilise.toFixed(0)} Fc</td>`:`<td>${x.qte.toFixed(0)}</td><td>${x.ca.toFixed(0)} Fc</td><td>${x.marge.toFixed(0)} Fc</td>`}</tr>`).join('')}</tbody></table></div>`:'<p>Aucune donnée.</p>';renderMarginMatrix(agg)}catch(e){el.innerHTML='<p style="color:#b91c1c;">Erreur tops : '+e.message+'</p>'}}
         function renderMarginMatrix(agg){const el=document.getElementById('sales-margin-matrix');if(!el)return;const arr=Object.values(agg);const avgQ=arr.length?arr.reduce((s,x)=>s+x.qte,0)/arr.length:0;const avgM=arr.length?arr.reduce((s,x)=>s+x.marge,0)/arr.length:0;const buckets=[['⭐ Stars',arr.filter(x=>x.qte>=avgQ&&x.marge>=avgM)],['📦 Volume',arr.filter(x=>x.qte>=avgQ&&x.marge<avgM)],['💎 Opportunités',arr.filter(x=>x.qte<avgQ&&x.marge>=avgM)],['🐌 Dormants',arr.filter(x=>x.qte<avgQ&&x.marge<avgM)]];el.innerHTML='<h4>Matrice ventes × marge</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">'+buckets.map(b=>`<div style="background:#f8fafc;border-radius:10px;padding:10px;"><b>${b[0]}</b><br><small>${b[1].slice(0,5).map(x=>x.nom).join(', ')||'—'}</small></div>`).join('')+'</div>'}
         function renderCreditDashboard(){const el=document.getElementById('credit-dashboard');if(!el)return;const debts={};financeTicketsCache.forEach(t=>{if(nombre(t.montant_credit)>0&&t.client_id)debts[t.client_id]=(debts[t.client_id]||0)+nombre(t.montant_credit)});financePaymentsCache.forEach(p=>{if(p.client_id)debts[p.client_id]=(debts[p.client_id]||0)-nombre(p.montant)});const arr=Object.entries(debts).map(([id,d])=>({client:clients.find(c=>String(c.id)===id)?.nom||('Client #'+id),d:Math.max(0,d)})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);const total=arr.reduce((s,x)=>s+x.d,0);el.innerHTML=`<b>${arr.length} débiteur(s) — ${total.toFixed(0)} Fc</b><div style="margin-top:8px;">${arr.slice(0,8).map(x=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;"><span>${x.client}</span><b>${x.d.toFixed(0)} Fc</b></div>`).join('')||'<p>Aucun crédit en cours.</p>'}</div>`}
         function renderBriefingFromSummary(data){
@@ -2582,6 +2748,18 @@
                 el.innerHTML=`<b>${rows.length} débiteur(s) — ${total.toLocaleString('fr-FR')} Fc</b><div style="margin-top:8px;">${rows.slice(0,20).map(x=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid #eee;"><span>${x.client_nom||('Client #'+x.client_id)}<br><small>${x.telephone||''}</small></span><b>${nombre(x.solde).toLocaleString('fr-FR')} Fc</b></div>`).join('')||'<p>Aucun crédit en cours.</p>'}</div>`;
             }catch(e){console.error(e);}
         }
+        async function chargerHistoriqueTicketsAssistant(){
+            const el=document.getElementById('assistant-sales-history'); if(!el||!dbCloud||!utilisateurConnecte)return;
+            el.innerHTML='<p style="color:#64748b;">Chargement des tickets…</p>';
+            try{
+                let q=dbCloud.from('tickets').select('id,date,heure,assistant,assistant_id,nb_articles,montant_total,statut,mode_paiement').order('created_at',{ascending:false}).limit(100);
+                if(!rolePeutGerer()) q=q.eq('assistant_id',utilisateurConnecte.id);
+                const {data,error}=await q; if(error)throw error;
+                const rows=data||[];
+                el.innerHTML=rows.length?rows.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #e2e8f0;"><div style="min-width:0;"><b>Ticket ${String(t.id)}</b> ${t.statut==='ANNULEE'?'<span style="color:#dc2626;font-weight:700;">ANNULE</span>':''}<br><small>${t.date||''} ${t.heure||''} · ${Number(t.nb_articles||0)} article(s)</small><br><b>${nombre(t.montant_total).toLocaleString('fr-FR')} Fc</b></div><button type="button" style="width:auto;white-space:nowrap;padding:7px 10px;" onclick='afficherTicketDetail(${JSON.stringify(String(t.id))})'>Détail / actions</button></div>`).join(''):'<p style="color:#64748b;">Aucun ticket trouvé.</p>';
+            }catch(e){console.error(e);el.innerHTML='<p style="color:#b91c1c;">Impossible de charger les tickets : '+String(e.message||e)+'</p>';}
+        }
+
         async function chargerMesCredits(){
             if(!dbCloud||!utilisateurConnecte)return;
             const el=document.getElementById('assistant-credit-list');if(!el)return;
@@ -3015,7 +3193,7 @@
             const cfg=map[screen]; if(!cfg)return; if(screen==='admin'&&(!utilisateurConnecte||!rolePeutGerer()))return;
             const el=document.getElementById(cfg[0]),nav=document.getElementById(cfg[1]); if(el)el.style.display="block"; if(nav)nav.classList.add("active");
             runAfterPaint(async()=>{
-                if(screen==='assistant'){if(typeof chargerDepensesAssistant==='function')await chargerDepensesAssistant();if(typeof chargerMesCredits==='function')await chargerMesCredits();}
+                if(screen==='assistant'){if(typeof chargerDepensesAssistant==='function')await chargerDepensesAssistant();if(typeof chargerMesCredits==='function')await chargerMesCredits();if(typeof chargerHistoriqueTicketsAssistant==='function')await chargerHistoriqueTicketsAssistant();}
                 else if(screen==='mouvements'){if(typeof renderMouvements==='function')renderMouvements();if(typeof chargerMouvementsCaisse==='function')await chargerMouvementsCaisse();}
                 else if(screen==='reseau'){if(typeof actualiserDiagnosticReseau==='function')actualiserDiagnosticReseau();}
                 else if(screen==='admin'){if(typeof closeAdminSubSection==='function')closeAdminSubSection();if(typeof renderAdminScreen==='function')renderAdminScreen();if(typeof renderTop10Ventes==='function')renderTop10Ventes();}
@@ -3095,6 +3273,7 @@
             try {
                 const { data: ticket, error } = await dbCloud.from("tickets").select("*").eq("id", ticketId).single();
                 if (error || !ticket) return;
+                if (!rolePeutGerer() && String(ticket.assistant_id) !== String(utilisateurConnecte?.id)) { alert("Vous ne pouvez consulter que vos propres tickets."); return; }
                 const { data: lignes, error: errL } = await dbCloud.from("ticket_lignes").select("*").eq("ticket_id", ticketId);
                 if (errL) return;
                 ticketActuel = ticket;
@@ -3132,7 +3311,8 @@
                     const p=obtenirPeriodeFinance(periode==='semaine'?'week':'month');
                     query=query.gte('date',p.debut).lte('date',p.fin);
                 }
-                const { data: tickets, error } = await query.order("date", { ascending: true });
+                let tickets = null, error = null;
+                try { const baseTickets = query.order("date", { ascending: true }).order("id", { ascending: true }); tickets = await lireToutesLesLignes(() => baseTickets); } catch (e) { error = e; }
                 if (error) throw error;
                 const ventesValides = tickets || [];
                 const nbTickets = ventesValides.length;
@@ -3156,10 +3336,9 @@
         }
 
         async function chargerTopProduits(dateDebut, dateFin) {
-            let q = dbCloud.from("ticket_lignes").select("*").eq("statut", "VALIDE");
-            if (dateDebut) q = q.gte("created_at", dateDebut + "T00:00:00");
-            if (dateFin) q = q.lte("created_at", dateFin + "T23:59:59");
-            const { data: lignes, error } = await q;
+            const construireLignes = () => { let q = dbCloud.from("ticket_lignes").select("*").eq("statut", "VALIDE"); if (dateDebut) q = q.gte("created_at", dateDebut + "T00:00:00"); if (dateFin) q = q.lte("created_at", dateFin + "T23:59:59"); return q.order("id", { ascending: true }); };
+            let lignes = null, error = null;
+            try { lignes = await lireToutesLesLignes(construireLignes); } catch (e) { error = e; }
             if (error) { console.error(error); const c=document.getElementById("top-products-summary"); if(c)c.innerHTML=`<p style="color:#dc2626;text-align:center;">Impossible de charger le top produits : ${error.message}</p>`; return; }
             const parProduit = {};
             (lignes||[]).forEach(l => {
@@ -3178,10 +3357,9 @@
         }
 
         async function chargerPerformanceAssistants(dateDebut, dateFin) {
-            let q = dbCloud.from("tickets").select("*").eq("statut", "VALIDE");
-            if (dateDebut) q = q.gte("date", dateDebut);
-            if (dateFin) q = q.lte("date", dateFin);
-            const { data: tickets, error } = await q;
+            const construireTickets = () => { let q = dbCloud.from("tickets").select("*").eq("statut", "VALIDE"); if (dateDebut) q = q.gte("date", dateDebut); if (dateFin) q = q.lte("date", dateFin); return q.order("id", { ascending: true }); };
+            let tickets = null, error = null;
+            try { tickets = await lireToutesLesLignes(construireTickets); } catch (e) { error = e; }
             if (error) { console.error(error); const c=document.getElementById("assistant-performance-summary"); if(c)c.innerHTML=`<p style="color:#dc2626;text-align:center;">Impossible de charger les performances : ${error.message}</p>`; return; }
             const parAssistant = {};
             (tickets||[]).forEach(t => {
@@ -3241,12 +3419,12 @@
 
         function initialiserDateRapportJournalier(){
             const el=document.getElementById('rapport-journalier-date');
-            if(el && !el.value)el.value=new Date().toISOString().slice(0,10);
+            if(el && !el.value)el.value=dateLocaleISO(new Date());
         }
         async function chargerRapportJournalier(){
             try{
                 initialiserDateRapportJournalier();
-                const dateRapport=document.getElementById('rapport-journalier-date')?.value||new Date().toISOString().slice(0,10);
+                const dateRapport=document.getElementById('rapport-journalier-date')?.value||dateLocaleISO(new Date());
                 const {data,error}=await dbCloud.rpc('get_rapport_journalier',{p_date:dateRapport});
                 if(error)throw error;
                 rapportJournalierCache=data;
@@ -3261,7 +3439,7 @@
         async function imprimerRapportJournalier(){
             try{
                 const data=rapportJournalierCache||await chargerRapportJournalier();
-                const dateRapport=document.getElementById('rapport-journalier-date')?.value||data.date||new Date().toISOString().slice(0,10);
+                const dateRapport=document.getElementById('rapport-journalier-date')?.value||data.date||dateLocaleISO(new Date());
                 const v=data.ventes||{}, c=data.tresorerie||{}, p=data.paiements||{}, mouvements=data.mouvements||[];
                 const w=window.open('','_blank'); if(!w)throw new Error('La fenêtre d’impression a été bloquée par le navigateur.');
                 const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
@@ -3353,7 +3531,7 @@
                     const parsed = typeof valResult === "string" ? JSON.parse(valResult) : valResult;
                     if (parsed && parsed.success) {
                         const sess = parsed.session;
-                        utilisateurConnecte = { id: sess.user_id, nom: sess.nom, code: sess.code, role: sess.role, actif: true, tenant_id: sess.tenant_id };
+                        utilisateurConnecte = { id: sess.user_id, nom: sess.nom, code: sess.code || "", role: sess.role, actif: true, tenant_id: sess.tenant_id };
                         initSupabaseClient(storedToken);
                         document.getElementById("login-screen").style.display = "none";
                         document.querySelector(".container").style.display = "block";
@@ -3428,6 +3606,31 @@
             }
             initApp();
         });
+    </script>
+    <script>
+    // Keeps table headings available when responsive tables become stacked cards on phones.
+    (function(){
+      function labelResponsiveTables(root){
+        const scope=root||document;
+        scope.querySelectorAll('.table-responsive table').forEach(function(table){
+          const headers=Array.from(table.querySelectorAll('thead th')).map(function(th){return (th.textContent||'').trim().replace(/\s+/g,' ')});
+          if(!headers.length)return;
+          table.querySelectorAll('tbody tr').forEach(function(row){
+            Array.from(row.children).forEach(function(cell,index){
+              if(cell.tagName==='TD'&&!cell.hasAttribute('data-label')&&headers[index])cell.setAttribute('data-label',headers[index]);
+            });
+          });
+        });
+      }
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){labelResponsiveTables();});else labelResponsiveTables();
+      const observer=new MutationObserver(function(records){
+        let needsLabels=false;
+        for(const record of records){if(record.addedNodes&&record.addedNodes.length){needsLabels=true;break;}}
+        if(needsLabels)labelResponsiveTables();
+      });
+      observer.observe(document.documentElement,{childList:true,subtree:true});
+      window.addEventListener('resize',function(){labelResponsiveTables();},{passive:true});
+    })();
     </script>
 </body>
 </html>
