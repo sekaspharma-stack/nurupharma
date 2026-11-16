@@ -1255,7 +1255,7 @@ html{overflow-x:clip;scroll-padding-top:78px}body{overflow-x:clip;padding-bottom
                 if (errUsers) throw new Error("Lecture utilisateurs impossible : " + errUsers.message);
                 inventaire = inv || [];
                 let controlesRecents = [], errControles = null;
-                try { controlesRecents = await lireToutesLesLignes(() => dbCloud.from("controles_inventaire_derniers").select("id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle").or("source.is.null,source.neq.VENTE").order("id", { ascending: true })); } catch (e) { errControles = e; }
+                try { controlesRecents = await lireToutesLesLignes(() => dbCloud.from("controles_inventaire_derniers").select("id,inventaire_id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle,vente_apres_controle").or("source.is.null,source.neq.VENTE").order("id", { ascending: true })); } catch (e) { errControles = e; }
                 if (errControles) { console.warn("Lecture des derniers contrôles impossible (migration SQL appliquée ?) :", errControles.message || errControles); controlesRecents = []; }
                 const dejaVu = new Set();
                 (controlesRecents || []).forEach(c => {
@@ -1268,7 +1268,10 @@ html{overflow-x:clip;scroll-padding-top:78px}body{overflow-x:clip;padding-bottom
                     produit.dernier_controle_id = c.id;
                     // Écart non nul : "A surveiller" tant que ce n'est pas résolu ; une fois résolu/justifié ou stock corrigé -> retour à "Non inspecté"
                     const problemeClos = c.statut === "RESOLU" || c.statut === "JUSTIFIE" || (c.stock_corrige && c.statut !== "A_SUIVRE");
-                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (problemeClos ? "NON_INSPECTE" : "A_SURVEILLER");
+                    // "Conforme" redevient "Non inspecté" dès qu'une vente a eu lieu après le contrôle, ou après 14 jours sans vente.
+                    const ageJours = (Date.now() - new Date(c.date_controle).getTime()) / 86400000;
+                    const conformeValide = ageJours < 14 && !c.vente_apres_controle;
+                    produit.statut_inventaire = Number(c.ecart) === 0 ? (conformeValide ? "CONFORME" : "NON_INSPECTE") : (problemeClos ? "NON_INSPECTE" : "A_SURVEILLER");
                 });
                 listeUtilisateurs = users || [];
                 try { const { data: cData, error: cErr } = await dbCloud.from('clients').select('*').eq('actif',true).order('nom'); if (!cErr) clients = cData || []; } catch (_) { clients = []; }
