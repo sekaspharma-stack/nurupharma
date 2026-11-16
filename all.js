@@ -503,7 +503,10 @@
                     const produit = inventaire.find(p => String(p.id) === pid);
                     if (!produit) return;
                     produit.dernier_controle = c.date_controle;
-                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (c.stock_corrige ? "CORRIGE" : "A_SURVEILLER");
+                    produit.dernier_controle_id = c.id;
+                    // Écart non nul : "A surveiller" tant que ce n'est pas résolu ; une fois résolu/justifié ou stock corrigé -> retour à "Non inspecté"
+                    const problemeClos = c.statut === "RESOLU" || c.statut === "JUSTIFIE" || (c.stock_corrige && c.statut !== "A_SUIVRE");
+                    produit.statut_inventaire = Number(c.ecart) === 0 ? "CONFORME" : (problemeClos ? "NON_INSPECTE" : "A_SURVEILLER");
                 });
                 listeUtilisateurs = users || [];
                 try { const { data: cData, error: cErr } = await dbCloud.from('clients').select('*').eq('actif',true).order('nom'); if (!cErr) clients = cData || []; } catch (_) { clients = []; }
@@ -1136,7 +1139,8 @@
             tbody.innerHTML = "";
             const filtreInput = document.getElementById("filter-manquants");
             const filtreTexte = filtreInput ? filtreInput.value.toLowerCase().trim() : "";
-            const { data, error } = await dbCloud.from("controles_inventaire_derniers").select("*").neq("ecart",0).order("date_controle",{ascending:false});
+            let data = null, error = null;
+            try { data = await lireToutesLesLignes(() => dbCloud.from("controles_inventaire_derniers").select("*").neq("ecart",0).order("date_controle",{ascending:false}).order("id",{ascending:false})); } catch (e) { error = e; }
             if (error) { console.error(error); tbody.innerHTML = "<tr><td colspan='9'>Erreur</td></tr>"; return; }
             let ecarts = data || [];
             const pertes = ecarts.filter(c => Number(c.ecart) < 0).reduce((s,c) => s + Math.abs(Number(c.valeur_ecart||0)),0);
@@ -1245,7 +1249,10 @@
                         : "<span class='badge' style='background:#E5E7EB;color:#4B5563;padding:6px 10px;'>⚪ Non inspecté</span>";
                 let celluleControle = "<td>" + badgeControle + "</td>";
                 if (rolePeutGerer()) {
-                    celluleControle = `<td><button onclick='lancerControleInventaire(${p.id});event.stopPropagation();' style="width:auto;margin:0;padding:4px 8px;font-size:0.8rem;background:none;border:none;cursor:pointer;">${badgeControle}</button></td>`;
+                    const raccourciAnalyse = (statutInv === "A_SURVEILLER" && p.dernier_controle_id)
+                        ? `<button onclick='ouvrirAnalyseInventaire(${p.dernier_controle_id});event.stopPropagation();' style="width:auto;margin:0 0 0 4px;padding:4px 8px;font-size:0.8rem;background:#16a34a;">🔍 Analyser</button>`
+                        : "";
+                    celluleControle = `<td style="white-space:nowrap;"><button onclick='lancerControleInventaire(${p.id});event.stopPropagation();' style="width:auto;margin:0;padding:4px 8px;font-size:0.8rem;background:none;border:none;cursor:pointer;">${badgeControle}</button>${raccourciAnalyse}</td>`;
                 }
                 const trContent = `<td style="color:#64748b;font-weight:bold;">${compteurLigne}</td><td><span style="${styleNom}">${escapeHtml(p.nom)}</span>${affichageDate}</td><td><small style="color:#475569;">${escapeHtml(normaliserCategorieProduit(p.categorie)||"À classer")}</small></td><td><span class="badge ${stockEstCritique(p.stock, p.categorie) ? "alert" : "ok"}">${nombre(p.stock)}</span></td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pua||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${puatot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#ebf8ff;">${nombre(p.pvu||0)} Fc</td><td style="color:#38a169;background:#f0fff4;">${pvutot.toFixed(2).replace(/\.00$/,"")} Fc</td><td style="color:#3182ce;background:#e2e8f0;">${pvevo.toFixed(2).replace(/\.00$/,"")} Fc<br><small>(${qteVendue} vendus)</small></td><td style="color:#38a169;background:#f0fff4;">${beneficeGeneres} Fc</td>${celluleControle}`;
                 if (tbodyAst) {
@@ -1314,21 +1321,64 @@
             } catch (error) { console.error(error); alert("Erreur : " + error.message); }
         }
 
-        async function ouvrirAnalyseInventaire(id) {
+        async function ouvrirDernierControleProduit(produitId, idClique) {
+            try {
+                const { data: der, error } = await dbCloud.from("controles_inventaire_derniers").select("id,inventaire_id,date_controle").eq("produit_id", produitId).or("source.is.null,source.neq.VENTE").maybeSingle();
+                if (error) throw error;
+                if (!der) { alert("Aucun contrôle trouvé pour ce produit."); return; }
+                if (idClique && String(der.id) !== String(idClique)) {
+                    alert("Ce produit a été recontrôlé depuis (inventaire #" + der.inventaire_id + ", le " + new Date(der.date_controle).toLocaleString("fr-FR") + "). Son dernier contrôle s'ouvre.");
+                }
+                fermerDetailInventaire();
+                await ouvrirAnalyseInventaire(der.id, true);
+            } catch (e) { console.error(e); alert("Impossible d'ouvrir le dernier contrôle : " + (e.message || e)); }
+        }
+
+        async function ouvrirAnalyseInventaire(id, dejaRedirige) {
             const { data, error } = await dbCloud.from("controles_inventaire").select("*").eq("id", id).single();
             if (error) { console.error(error); alert("Impossible de charger ce controle"); return; }
+            // Sécurité : on analyse toujours le DERNIER contrôle du produit (jamais un ancien, même d'un inventaire clôturé).
+            if (!dejaRedirige && (data.source || "INVENTAIRE") !== "VENTE") {
+                try {
+                    const { data: der } = await dbCloud.from("controles_inventaire_derniers").select("id").eq("produit_id", data.produit_id).or("source.is.null,source.neq.VENTE").maybeSingle();
+                    if (der && String(der.id) !== String(id)) { alert("Un contrôle plus récent existe pour ce produit : c'est lui qui s'ouvre."); return ouvrirAnalyseInventaire(der.id, true); }
+                } catch (_) {}
+            }
             controleAnalyseActuel = data;
             document.getElementById("analyse-produit").innerText = data.produit_nom;
             document.getElementById("analyse-systeme").innerText = data.stock_systeme;
             document.getElementById("analyse-reel").innerText = data.stock_physique;
             document.getElementById("analyse-ecart").innerText = data.ecart;
             document.getElementById("analyse-valeur").innerText = data.valeur_ecart + " Fc";
+            let ajusteApres = false;
+            if (!data.stock_corrige) {
+                try {
+                    const { data: mv } = await dbCloud.from("mouvements_stock").select("id").eq("produit_id", data.produit_id).in("type", ["AJUSTEMENT","AJUSTEMENT_INVENTAIRE"]).gt("created_at", data.date_controle).limit(1);
+                    ajusteApres = !!(mv && mv.length);
+                } catch (_) {}
+            }
+            const prodLocal = inventaire.find(p => String(p.id) === String(data.produit_id));
+            const elActuel = document.getElementById("analyse-actuel"), elApres = document.getElementById("analyse-apres"), elAlerte = document.getElementById("analyse-alerte");
+            if (!prodLocal) { elActuel.innerText = "-"; elApres.innerText = "-"; elAlerte.style.display = "none"; }
+            else {
+                const stockActuel = nombre(prodLocal.stock);
+                elActuel.innerText = stockActuel;
+                elApres.innerText = Math.max(0, stockActuel + nombre(data.ecart));
+                const aBouge = Math.abs(stockActuel - nombre(data.stock_systeme)) > 0.0001;
+                elAlerte.style.display = (aBouge && !data.stock_corrige) ? "block" : "none";
+                elAlerte.innerText = "Le stock a changé depuis le comptage (ventes ou entrées). La correction applique seulement l'écart de " + data.ecart + ", elle ne remplace pas le stock par le chiffre compté.";
+            }
             document.getElementById("analyse-cause").value = data.cause || "Erreur de comptage";
             document.getElementById("analyse-observation").value = data.observation || "";
             document.getElementById("analyse-statut").value = data.statut || "A_SUIVRE";
             const selectAction = document.getElementById("analyse-action-stock");
             selectAction.value = data.stock_corrige ? "CONSERVER" : "CORRIGER";
-            selectAction.disabled = !!data.stock_corrige;
+            selectAction.disabled = !!data.stock_corrige || ajusteApres;
+            if (ajusteApres) {
+                selectAction.value = "CONSERVER";
+                elAlerte.style.display = "block";
+                elAlerte.innerHTML = "Le stock de ce produit a déjà été ajusté après ce comptage : la correction est bloquée pour ne pas fausser le stock. Refaites un contrôle du produit.<br><button onclick=\"fermerAnalyseInventaire();lancerControleInventaire(" + Number(data.produit_id) + ")\" style=\"width:auto;margin-top:8px;padding:6px 12px;font-size:.85rem;\">Refaire le contrôle</button>";
+            }
             document.getElementById("analyse-inventaire-modal").style.display = "block";
         }
 
@@ -1411,7 +1461,7 @@
             html += `<div style="margin-bottom:15px;"><div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:6px;"><span>Progression</span><span>${pourcentage}%</span></div><div style="height:16px;background:#e5e7eb;border-radius:10px;overflow:hidden;"><div style="width:${pourcentage}%;height:100%;background:#16a34a;"></div></div></div>`;
             html += "<div style='overflow-x:auto;'><table class='table'><thead><tr><th>Date</th><th>Medicament</th><th>Theorique</th><th>Physique</th><th>Ecart</th><th>Valeur</th><th>Statut</th></tr></thead><tbody>";
             controles.forEach(c => {
-                html += `<tr${c.remplace_par?' style="opacity:.55;text-decoration:line-through;"':''}><td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${escapeHtml(c.produit_nom)}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart<0?"#dc2626":c.ecart>0?"#16a34a":"#374151"};">${c.ecart}</td><td>${nombre(c.valeur_ecart||0)} Fc</td><td>${c.remplace_par?'<span style="background:#e5e7eb;color:#475569;padding:2px 8px;border-radius:10px;font-size:.75rem;">Remplacé</span>':badgeStatut(c.statut)}</td></tr>`;
+                html += `<tr onclick="ouvrirDernierControleProduit(${c.produit_id},${c.id})" title="Ouvrir le dernier contrôle de ce produit" style="cursor:pointer;${c.remplace_par?'opacity:.55;text-decoration:line-through;':''}"><td>${new Date(c.date_controle).toLocaleString("fr-FR")}</td><td>${escapeHtml(c.produit_nom)}</td><td>${c.stock_systeme}</td><td>${c.stock_physique}</td><td style="font-weight:bold;color:${c.ecart<0?"#dc2626":c.ecart>0?"#16a34a":"#374151"};">${c.ecart}</td><td>${nombre(c.valeur_ecart||0)} Fc</td><td>${c.remplace_par?'<span style="background:#e5e7eb;color:#475569;padding:2px 8px;border-radius:10px;font-size:.75rem;">Remplacé</span>':badgeStatut(c.statut)}</td></tr>`;
             });
             html += "</tbody></table></div>";
             contenu.innerHTML = html;
