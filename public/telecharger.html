@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#047857">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<title>Télécharger PharmaSys pour Android</title>
+<style>
+  :root{--primary:#10b981;--primary-dark:#047857;--bg:#f8fafc;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--warn-bg:#fef3c7;--warn-text:#92400e}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  body{background:var(--bg);color:var(--text);line-height:1.5;padding:20px 16px 40px}
+  main{max-width:460px;margin:0 auto}
+  .logo{display:block;width:84px;height:84px;border-radius:20px;margin:8px auto 14px;box-shadow:0 4px 12px rgba(4,120,87,.25)}
+  h1{font-size:1.4rem;text-align:center;color:var(--primary-dark)}
+  .sous-titre{text-align:center;color:var(--muted);font-size:.92rem;margin:4px 0 20px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{font-size:1rem;margin-bottom:10px}
+  .btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:1.05rem;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+  .btn:hover{background:var(--primary-dark)}
+  .btn[aria-disabled="true"]{background:#cbd5e1;color:#64748b;cursor:not-allowed;pointer-events:none}
+  .btn-secondaire{background:#e2e8f0;color:var(--text);margin-top:10px}
+  .btn-secondaire:hover{background:#cbd5e1}
+  .etat{font-size:.88rem;color:var(--muted);text-align:center;margin-top:10px}
+  .avertissement{background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:12px 14px;font-size:.88rem;margin-bottom:14px}
+  ol{padding-left:20px;font-size:.92rem}
+  ol li{margin-bottom:8px}
+  .cache{display:none}
+  a.retour{display:block;text-align:center;margin-top:18px;color:var(--primary-dark);font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="./icon-192.png" alt="PharmaSys">
+  <h1>PharmaSys pour Android</h1>
+  <p class="sous-titre">Gestion de pharmacie · ventes · stock · finances</p>
+
+  <div id="note-plateforme" class="avertissement cache"></div>
+
+  <section class="card">
+    <h2>📲 Télécharger l’application</h2>
+    <a id="btn-apk" class="btn" href="./PharmaSys.apk" download="PharmaSys.apk" aria-disabled="true">Vérification en cours…</a>
+    <p id="etat-apk" class="etat"></p>
+    <button id="btn-pwa" class="btn btn-secondaire cache" type="button">Installer sans fichier APK</button>
+  </section>
+
+  <section class="card" id="carte-android">
+    <h2>Installation sur Android</h2>
+    <ol>
+      <li>Touchez <b>Télécharger</b>. Si Chrome signale un fichier risqué, choisissez <b>Télécharger quand même</b> (l’application n’est pas publiée sur le Play Store).</li>
+      <li>Ouvrez le fichier <b>PharmaSys.apk</b> depuis les notifications ou le dossier <b>Téléchargements</b>.</li>
+      <li>Si Android le demande, autorisez <b>l’installation d’applications inconnues</b> pour votre navigateur, puis revenez en arrière.</li>
+      <li>Si Play Protect s’affiche, touchez <b>Installer quand même</b>.</li>
+      <li>Ouvrez PharmaSys et connectez-vous avec votre code secret.</li>
+    </ol>
+  </section>
+
+  <section class="card cache" id="carte-ios">
+    <h2>iPhone / iPad</h2>
+    <p style="font-size:.92rem">Il n’existe pas d’APK pour iPhone. Ouvrez PharmaSys dans <b>Safari</b>, touchez <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</p>
+  </section>
+
+  <a class="retour" href="./">← Ouvrir PharmaSys dans le navigateur</a>
+</main>
+
+<script>
+(function () {
+  var APK = './PharmaSys.apk';
+  var btn = document.getElementById('btn-apk');
+  var etat = document.getElementById('etat-apk');
+  var note = document.getElementById('note-plateforme');
+  var ua = navigator.userAgent || '';
+  var estAndroid = /Android/i.test(ua);
+  var estIOS = /iPhone|iPad|iPod/i.test(ua);
+
+  if (estIOS) {
+    document.getElementById('carte-ios').classList.remove('cache');
+    document.getElementById('carte-android').classList.add('cache');
+  } else if (!estAndroid) {
+    note.textContent = 'Cette page est faite pour un téléphone Android. Ouvrez-la depuis votre téléphone pour installer l’application.';
+    note.classList.remove('cache');
+  }
+
+  btn.addEventListener('click', function (e) {
+    if (btn.getAttribute('aria-disabled') === 'true') e.preventDefault();
+  });
+
+  function indisponible() {
+    btn.textContent = 'APK pas encore disponible';
+    btn.setAttribute('aria-disabled', 'true');
+    etat.textContent = 'Le fichier PharmaSys.apk n’a pas encore été publié sur ce site. Contactez l’administrateur.';
+  }
+
+  fetch(APK, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var octets = Number(r.headers.get('content-length') || 0);
+    var maj = r.headers.get('last-modified');
+    var morceaux = [];
+    if (octets > 0) morceaux.push((octets / 1048576).toFixed(1).replace('.', ',') + ' Mo');
+    if (maj) {
+      var d = new Date(maj);
+      if (!isNaN(d)) morceaux.push('mis en ligne le ' + d.toLocaleDateString('fr-FR', { timeZone: 'Africa/Lubumbashi' }));
+    }
+    btn.textContent = '⬇ Télécharger PharmaSys (APK)';
+    btn.removeAttribute('aria-disabled');
+    etat.textContent = morceaux.join(' · ');
+  }).catch(indisponible);
+
+  // Installation directe de l'application web (PWA), sans passer par l'APK
+  var invite = null;
+  var btnPwa = document.getElementById('btn-pwa');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    invite = e;
+    btnPwa.classList.remove('cache');
+  });
+  btnPwa.addEventListener('click', function () {
+    if (!invite) return;
+    invite.prompt();
+    invite.userChoice.finally(function () { invite = null; btnPwa.classList.add('cache'); });
+  });
+})();
+</script>
+</body>
+</html>

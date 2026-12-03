@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pharmasys-shell-v20-conforme-14j';
-const SHELL = ['./','./index.html','./favicon.svg','./manifest.webmanifest','./icon-192.png','./icon-512.png','./sw.js'];
+const CACHE_NAME = 'pharmasys-shell-v27-rbac-pin-sync';
+const SHELL = ['./','./index.html','./favicon.svg','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 self.addEventListener('install', event => { event.waitUntil((async()=>{ const cache=await caches.open(CACHE_NAME); await cache.addAll(SHELL); try{const r=await fetch(SUPABASE_CDN,{mode:'cors',cache:'no-store'});if(r.ok)await cache.put(SUPABASE_CDN,r.clone());}catch(e){} await self.skipWaiting(); })()); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
