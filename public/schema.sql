@@ -1102,3 +1102,14 @@ ALTER TABLE public.ticket_lignes_lots ENABLE ROW LEVEL SECURITY;
 -- le backfill LOT-INITIAL, valider_vente FEFO, annuler_ticket / annuler_ligne_ticket
 -- et reapprovisionner_stock avec traçabilité par lot.
 
+-- ============================================================
+-- 18. POINTAGE CROISÉ ASSISTANTS & TRAÇABILITÉ PRODUIT V16
+--     (Équivalent à supabase/migrations/20261204000100_sales_control_cross_check_and_traceability.sql)
+-- ============================================================
+ALTER TABLE public.controles_inventaire ADD COLUMN IF NOT EXISTS controleur_id bigint;
+ALTER TABLE public.controles_inventaire ADD COLUMN IF NOT EXISTS controleur_nom text;
+
+-- Voir la migration 20261204000100_sales_control_cross_check_and_traceability.sql pour :
+--   - get_sales_control_day(date) : filtre serveur des collègues uniquement pour les assistants (sans CA)
+--   - enregistrer_controle_vente(...) : verrou anti auto-pointage + trace controleur_id/controleur_nom
+--   - get_product_traceability(bigint, date, date) : audit complet réservé à is_current_manager()

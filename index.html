@@ -865,6 +865,35 @@
             </div>
         </div>
 
+        <div id="screen-pointage" class="screen">
+            <div class="card card-briefing">
+                <div class="card-title" style="color:var(--accent-blue);">
+                    <span class="card-title-group">
+                        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        Pointage des ventes (Relève collègues)
+                    </span>
+                </div>
+                <p class="section-hint" style="margin-top:-4px;">Contrôle croisé d'équipe : seules les ventes de vos collègues apparaissent ici. Vos propres ventes, le suivi global et l'historique détaillé restent réservés à l'administration.</p>
+                <div class="toolbar-row" style="align-items:end;margin-top:10px;">
+                    <div style="min-width:170px;flex:1;">
+                        <label class="field-label" for="ast-pointage-date">Journée des collègues à pointer</label>
+                        <input type="date" id="ast-pointage-date" style="margin:0;">
+                    </div>
+                    <button type="button" onclick="chargerPointageAssistant()" style="background:var(--accent-blue);">Charger</button>
+                </div>
+                <div id="ast-pointage-summary" style="margin-top:12px;">Choisissez une date pour pointer les ventes de vos collègues.</div>
+            </div>
+            <div class="card">
+                <div class="card-title">Collègues concernés</div>
+                <div id="ast-pointage-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:220px;">Choisissez une date.</div>
+            </div>
+            <div class="card">
+                <div class="card-title">Vérification physique du stock</div>
+                <p class="section-hint">Comptez le stock réel restant en rayon et cliquez sur <b>Pointer</b>. Toute différence sera signalée à l'administrateur sans modifier le stock système directement.</p>
+                <div id="ast-pointage-list" style="font-size:.88rem;color:var(--text-muted);">Choisissez une date.</div>
+            </div>
+        </div>
+
         <div id='screen-admin' class='screen'>
             <button id='btn-back-to-grid' class='btn-secondary' onclick='closeAdminSubSection()' style='display:none;'>&larr; Retour au tableau de bord</button>
             <div id='admin-main-menu-grid' class='admin-grid'>
@@ -955,7 +984,7 @@
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px;">
                         <button onclick="modifierProduit()" style="background:var(--accent-blue);margin:0;">Enregistrer caractéristiques</button>
                         <button onclick="lancerControleInventaire(selectedProductIdAdm)" style="background:var(--success);margin:0;">Contrôle d'inventaire</button>
-                        <button class="btn-secondary" onclick="const p = inventaire.find(prod => prod.id === selectedProductIdAdm); if(p) { afficherSuiviStockMedicament(p.id, p.nom); }" style="margin:0;">Suivi de stock</button>
+                        <button class="btn-secondary" onclick="const p = inventaire.find(prod => prod.id === selectedProductIdAdm); if(p) { ouvrirTracabiliteProduit(p.id); }" style="margin:0;">Traçabilité (Période)</button>
                     </div>
                     <div style="border-top:1px solid var(--border-color);margin:14px 0;padding-top:14px;">
                         <label class="field-label" style="color:var(--warning);margin-bottom:8px;">Ajouter un nouveau lot / réapprovisionnement</label>
@@ -1159,22 +1188,87 @@
             </div>
 
             <div id="sub-admin-controle-ventes" class="admin-section">
-                <div class="card card-briefing">
-                    <div class="card-title" style="color:var(--accent-blue);">Contrôle physique des ventes</div>
-                    <div class="toolbar-row" style="align-items:end;">
-                        <div style="min-width:170px;flex:1;"><label class="field-label" for="controle-ventes-date">Journée à contrôler</label><input type="date" id="controle-ventes-date" style="margin:0;"></div>
-                        <button type="button" onclick="chargerControleVentesJour()" style="background:var(--accent-blue);">Charger</button>
+                <div class="card" style="padding:12px 16px;">
+                    <div class="filter-chip-strip" style="align-items:center;justify-content:space-between;gap:10px;">
+                        <div class="filter-chip-strip">
+                            <button type="button" id="ctrl-mode-jour-btn" class="btn-secondary catalog-period-btn active" onclick="changerModeControleVentes('jour')">Pointage du jour</button>
+                            <button type="button" id="ctrl-mode-trace-btn" class="btn-secondary catalog-period-btn" onclick="changerModeControleVentes('trace')">Traçabilité produit (Période)</button>
+                        </div>
+                        <span class="badge ok" style="font-size:.74rem;">Accès responsable</span>
                     </div>
-                    <div id="controle-ventes-summary" style="margin-top:12px;">Chargement...</div>
                 </div>
-                <div class="card">
-                    <div class="card-title">Ventes attribuées par assistant</div>
-                    <div id="controle-ventes-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:260px;">Choisissez une date.</div>
+
+                <div id="ctrl-panel-jour">
+                    <div class="card card-briefing">
+                        <div class="card-title" style="color:var(--accent-blue);">Contrôle physique des ventes</div>
+                        <div class="toolbar-row" style="align-items:end;">
+                            <div style="min-width:170px;flex:1;"><label class="field-label" for="controle-ventes-date">Journée à contrôler</label><input type="date" id="controle-ventes-date" style="margin:0;"></div>
+                            <button type="button" onclick="chargerControleVentesJour()" style="background:var(--accent-blue);">Charger</button>
+                        </div>
+                        <div id="controle-ventes-summary" style="margin-top:12px;">Chargement...</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Ventes attribuées par assistant</div>
+                        <div id="controle-ventes-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:260px;">Choisissez une date.</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Pointage physique séquentiel</div>
+                        <p class="section-hint">Chaque ligne conserve la séquence réelle du stock : stock avant &rarr; quantité vendue &rarr; stock après. Les pointages enregistrés par les collègues de relève apparaissent avec leur nom.</p>
+                        <div id="controle-ventes-list" style="font-size:.88rem;color:var(--text-muted);">Choisissez une date.</div>
+                    </div>
                 </div>
-                <div class="card">
-                    <div class="card-title">Pointage physique séquentiel</div>
-                    <p class="section-hint">Chaque ligne conserve la séquence réelle du stock : stock avant &rarr; quantité vendue &rarr; stock après. Si plusieurs assistants vendent le même produit, le stock après du premier devient le stock avant du suivant.</p>
-                    <div id="controle-ventes-list" style="font-size:.88rem;color:var(--text-muted);">Choisissez une date.</div>
+
+                <div id="ctrl-panel-trace" style="display:none;">
+                    <div class="card card-briefing">
+                        <div class="card-title" style="color:var(--primary);">
+                            <span>Enquête &amp; Traçabilité d'un produit sur période</span>
+                            <button type="button" id="btn-trace-print" class="btn-secondary btn-sm" style="display:none;" onclick="imprimerTracabiliteProduit()">Imprimer / PDF</button>
+                        </div>
+                        <p class="section-hint" style="margin-top:-6px;">Recherchez un médicament et choisissez une plage de dates pour suivre chaque entrée, vente, annulation, lot utilisé et détecter d'éventuelles anomalies de stock.</p>
+                        <div class="search-container" style="margin-bottom:10px;">
+                            <label class="field-label" for="trace-product-search">Médicament à tracer</label>
+                            <input type="text" id="trace-product-search" placeholder="Saisir le nom du médicament..." oninput="rechercherProduitTracabilite(this.value)">
+                            <div id="trace-product-results" class="search-results"></div>
+                        </div>
+                        <div id="trace-product-selected" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:10px;background:var(--primary-light);border:1px solid #a7f3d0;font-size:.88rem;"></div>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;">
+                            <strong style="font-size:.8rem;color:var(--text-secondary);">Période :</strong>
+                            <button type="button" class="btn-secondary catalog-period-btn" data-trace-period="TODAY" onclick="setTracabilitePeriode('TODAY')">Aujourd'hui</button>
+                            <button type="button" class="btn-secondary catalog-period-btn" data-trace-period="WEEK" onclick="setTracabilitePeriode('WEEK')">7 jours</button>
+                            <button type="button" class="btn-secondary catalog-period-btn active" data-trace-period="MONTH30" onclick="setTracabilitePeriode('MONTH30')">30 jours</button>
+                            <button type="button" class="btn-secondary catalog-period-btn" data-trace-period="THIS_MONTH" onclick="setTracabilitePeriode('THIS_MONTH')">Ce mois</button>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end;">
+                            <div><label class="field-label" for="trace-date-debut">Du</label><input type="date" id="trace-date-debut" style="margin:0;"></div>
+                            <div><label class="field-label" for="trace-date-fin">Au</label><input type="date" id="trace-date-fin" style="margin:0;"></div>
+                            <div><button type="button" onclick="chargerTracabiliteProduit()" style="margin:0;background:var(--primary);">Analyser le suivi</button></div>
+                        </div>
+                        <div id="trace-summary" style="margin-top:14px;"></div>
+                    </div>
+
+                    <div id="trace-lots-card" class="card" style="display:none;">
+                        <div class="card-title">Lots actuellement actifs en stock</div>
+                        <div id="trace-lots-summary" class="cards-grid-2"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <span>Historique complet des mouvements du produit</span>
+                            <span id="trace-count-badge" class="tabular" style="font-size:.8rem;color:var(--text-muted);font-weight:600;"></span>
+                        </div>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px;">
+                            <select id="trace-filter-type" onchange="filtrerTracabiliteProduit()" style="margin:0;">
+                                <option value="TOUS">Toutes les opérations</option>
+                                <option value="VENTE">Ventes uniquement</option>
+                                <option value="REAPPRO">Réapprovisionnements / Entrées</option>
+                                <option value="ANNULATION">Annulations / Retours</option>
+                                <option value="AJUSTEMENT">Ajustements / Contrôles</option>
+                            </select>
+                            <input type="text" id="trace-filter-text" placeholder="Filtrer par agent, ticket, lot ou motif..." oninput="filtrerTracabiliteProduit()" style="margin:0;">
+                        </div>
+                        <div id="trace-timeline-list" style="font-size:.88rem;color:var(--text-muted);">Sélectionnez un produit et une période pour afficher sa fiche complète.</div>
+                        <div id="trace-timeline-pagination" class="pagination-container" style="display:none;"></div>
+                    </div>
                 </div>
             </div>
 
@@ -1284,7 +1378,7 @@
     </div>
     <nav id='navigation-bar'>
         <button class='nav-item' id='nav-assistant' onclick='switchScreen(&apos;assistant&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><circle cx='9' cy='21' r='1'/><circle cx='20' cy='21' r='1'/><path d='M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6'/></svg></span><span>Ventes</span></button>
-        <button class='nav-item' id='nav-mouvements' onclick='switchScreen(&apos;mouvements&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M3 7h13l-3-3m3 3-3 3M21 17H8l3 3m-3-3 3-3'/></svg></span><span>Flux</span></button><button class='nav-item' id='nav-reseau' onclick='switchScreen(&apos;reseau&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><circle cx='12' cy='5' r='3'/><circle cx='5' cy='19' r='3'/><circle cx='19' cy='19' r='3'/><path d='M10.5 7.5 6.5 16m7-8.5 4 8.5M8 19h8'/></svg></span><span>Réseau</span></button>
+        <button class='nav-item' id='nav-mouvements' onclick='switchScreen(&apos;mouvements&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M3 7h13l-3-3m3 3-3 3M21 17H8l3 3m-3-3 3-3'/></svg></span><span>Flux</span></button><button class='nav-item' id='nav-pointage' style='display:none;' onclick='switchScreen(&apos;pointage&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M9 11l3 3L22 4'/><path d='M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'/></svg></span><span>Pointage</span></button><button class='nav-item' id='nav-reseau' onclick='switchScreen(&apos;reseau&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><circle cx='12' cy='5' r='3'/><circle cx='5' cy='19' r='3'/><circle cx='19' cy='19' r='3'/><path d='M10.5 7.5 6.5 16m7-8.5 4 8.5M8 19h8'/></svg></span><span>Réseau</span></button>
         <button class='nav-item' id='tab-admin-nav' onclick='switchScreen(&apos;admin&apos;)'><span class='nav-icon' aria-hidden='true'><svg viewBox='0 0 24 24'><rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/></svg></span><span>Admin</span></button>
     </nav>
 
@@ -1832,11 +1926,11 @@
                 if(!offlineOperations.length){
                     qd.innerHTML='';
                 } else {
-                    qd.innerHTML=`<div style="font-size:.82rem;font-weight:700;margin-bottom:6px;color:var(--text-secondary);">Opérations en file (${offlineOperations.length})</div>`+offlineOperations.slice(0,15).map(op=>`<div class="row-card ${op.lastError?'is-bad':'is-warn'}"><div><b>${escapeHtml(op.operation_type||'OP')}</b><div class="row-card-meta">${op.created_at?new Date(op.created_at).toLocaleString('fr-FR'):''}${op.lastError?' &middot; <span style="color:var(--danger);">'+escapeHtml(op.lastError)+'</span>':''}</div></div><button type="button" class="btn-secondary btn-sm" onclick='supprimerOperationOffline(${JSON.stringify(op.operation_id)})'>Retirer</button></div>`).join('');
+                    qd.innerHTML=`<div style="font-size:.82rem;font-weight:700;margin-bottom:6px;color:var(--text-secondary);">Opérations en file (${offlineOperations.length})</div>`+offlineOperations.slice(0,15).map(op=>`<div class="row-card ${op.lastError?'is-bad':'is-warn'}"><div><b>${escapeHtml(op.operation_type||'OP')}</b><div class="row-card-meta">${op.created_at?new Date(op.created_at).toLocaleString('fr-FR'):''}${op.lastError?' &middot; <span style="color:var(--danger);">'+escapeHtml(op.lastError)+'</span>':''}</div></div><button type="button" class="btn-secondary btn-sm" onclick="supprimerOperationOffline(${escapeHtml(JSON.stringify(op.operation_id))})">Retirer</button></div>`).join('');
                 }
             }
             if(st){let db='IndexedDB : disponible';try{const dbs=await indexedDB.databases();db+=` · ${dbs.length} base(s)`;}catch(e){}st.textContent=db;}
-            const last=JSON.parse(localStorage.getItem('pharma_last_sync')||'null'); if(sy)sy.textContent=last?`${last.ok?'Succès':'Échec'} · ${new Date(last.at).toLocaleString('fr-FR')}${last.message?' — '+last.message:''}`:'Aucune synchronisation récente.';
+            let last=null; try{last=JSON.parse(localStorage.getItem('pharma_last_sync')||'null');}catch(_){last=null;} if(sy)sy.textContent=last?`${last.ok?'Succès':'Échec'} · ${new Date(last.at).toLocaleString('fr-FR')}${last.message?' — '+last.message:''}`:'Aucune synchronisation récente.';
             const effective=reseauDisponible(); if(pill){pill.textContent=effective?'En ligne':forced?'Mode local forcé':'Hors connexion';pill.className='status-pill '+(effective?'ok':'warn');}
             if(tr)tr.textContent=`Test terminé : navigateur=${browser?'OK':'KO'}, Internet=${internet.ok?'OK':'KO'}, Supabase=${internet.ok?'accessible':'inaccessible'}.`;
             mettreAJourBoutonModeHorsLigne();
@@ -2035,6 +2129,10 @@
             }
             const astSelected = document.getElementById('ast-selected-area');
             if (astSelected) astSelected.querySelectorAll('button, input').forEach(el => { el.disabled = ro; });
+            const navPointage = document.getElementById('nav-pointage');
+            if (navPointage) {
+                navPointage.style.display = (utilisateurConnecte && !rolePeutGerer() && !ro) ? 'flex' : 'none';
+            }
         }
 
         // Vue des flux : un utilisateur voit ses propres opérations + celles de l'administrateur.
@@ -2284,6 +2382,9 @@
             lastFluxKpiCache = { key: '', cash: null, refunds: null, benefit: null };
             perfCache.cash = null; perfCache.cashRaw = null; perfCache.cashKey = ''; perfCache.cashAt = 0;
             assistantTicketsCache = []; adminTicketsCache = [];
+            traceSelectedProductId = null; traceReportData = null; traceTimelineFiltered = [];
+            const astPointageList = document.getElementById("ast-pointage-list");
+            if (astPointageList) astPointageList.innerHTML = "";
             appliquerDroitsRoleUI();
             initSupabaseClient();
             document.querySelector(".container").style.display = "none";
@@ -2456,6 +2557,25 @@
             const el=document.getElementById('controle-ventes-date'); if(!el)return;
             if(!el.value){ const d=new Date(); d.setDate(d.getDate()-1); el.value=dateLocaleISO(d); }
         }
+        function changerModeControleVentes(mode){
+            if(!rolePeutGerer())return;
+            const estTrace=(mode==='trace');
+            const pJour=document.getElementById('ctrl-panel-jour');
+            const pTrace=document.getElementById('ctrl-panel-trace');
+            const bJour=document.getElementById('ctrl-mode-jour-btn');
+            const bTrace=document.getElementById('ctrl-mode-trace-btn');
+            if(pJour) pJour.style.display=estTrace?'none':'block';
+            if(pTrace) pTrace.style.display=estTrace?'block':'none';
+            if(bJour) bJour.classList.toggle('active',!estTrace);
+            if(bTrace) bTrace.classList.toggle('active',estTrace);
+            if(estTrace){
+                const dDeb=document.getElementById('trace-date-debut');
+                const dFin=document.getElementById('trace-date-fin');
+                if(dDeb && dFin && (!dDeb.value || !dFin.value)){
+                    setTracabilitePeriode('MONTH30', false);
+                }
+            }
+        }
         async function chargerControleVentesJour(){
             if(!dbCloud||!rolePeutGerer())return;
             const date=document.getElementById('controle-ventes-date')?.value||'';
@@ -2471,7 +2591,7 @@
                 const grouped={}; rows.forEach(r=>{const k=String(r.assistant_id||'')+'|'+(r.assistant||'Système');(grouped[k]??=[]).push(r);});
                 const groups=Object.entries(grouped).map(([k,v])=>({assistant_id:v[0].assistant_id,assistant:v[0].assistant||'Système',rows:v}));
                 if(ass)ass.innerHTML=groups.length?groups.map(g=>`<div class="row-card"><b>${escapeHtml(g.assistant)}</b><span class="row-card-meta tabular">${g.rows.length} mouvement(s) &middot; ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`).join(''):'<p class="section-hint" style="margin:0;">Aucune vente validée pour cette date.</p>';
-                if(list)list.innerHTML=rows.length?`<div class="table-responsive"><table style="min-width:760px;"><thead><tr><th>Heure</th><th>Assistant</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-label="Heure" class="tabular">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td data-label="Assistant">${escapeHtml(r.assistant||'Système')}</td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b><br><small style="color:var(--text-muted);">Ticket ${escapeHtml(r.ticket||'')}</small></td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ecart-${r.id}" data-label="Écart" class="tabular">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td data-label="Action">${r.controle_id?(r.stock_corrige?'<span class="badge ok">Stock corrigé</span>':`<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">Mettre à jour</button><button type="button" class="btn-sm btn-accent" onclick="corrigerStockDepuisControle(${Number(r.controle_id)})">Corriger stock</button></div>`):`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${JSON.stringify(String(r.assistant||'Système'))},${JSON.stringify(String(r.produit||''))},${JSON.stringify(String(date))})">Pointer</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="section-hint" style="margin:0;">Aucun mouvement de vente à contrôler.</p>';
+                if(list)list.innerHTML=rows.length?`<div class="table-responsive"><table style="min-width:820px;"><thead><tr><th>Heure</th><th>Assistant</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-label="Heure" class="tabular">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td data-label="Assistant">${escapeHtml(r.assistant||'Système')}</td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b><br><small style="color:var(--text-muted);">Ticket ${escapeHtml(r.ticket||'')}</small>${r.controleur_nom?`<br><small style="color:var(--primary-dark);">Pointé par : ${escapeHtml(r.controleur_nom)}</small>`:''}</td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ecart-${r.id}" data-label="Écart" class="tabular">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td data-label="Action"><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">${r.controle_id?(r.stock_corrige?'<span class="badge ok">Stock corrigé</span>':`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Système')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">Mettre à jour</button><button type="button" class="btn-sm btn-accent" onclick="corrigerStockDepuisControle(${Number(r.controle_id)})">Corriger stock</button>`):`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Système')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">Pointer</button>`}<button type="button" class="btn-sm btn-secondary" onclick="ouvrirTracabiliteProduit(${Number(r.produit_id)},${escapeHtml(JSON.stringify(String(date)))})">Tracer</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="section-hint" style="margin:0;">Aucun mouvement de vente à contrôler.</p>';
                 rows.forEach(r=>{const inp=document.getElementById('phys-'+r.id);const out=document.getElementById('ecart-'+r.id);if(inp&&out)inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});});
             }catch(e){console.error(e);if(sum)sum.innerHTML=`<span style="color:var(--danger);">Erreur : ${escapeHtml(e.message)}</span>`;}
         }
@@ -2498,6 +2618,299 @@
             }catch(e){alert('Correction refusée : '+(e?.message||e));}
         }
 
+        function initialiserPointageAssistantDate(){
+            const el=document.getElementById('ast-pointage-date'); if(!el)return;
+            if(!el.value){ const d=new Date(); d.setDate(d.getDate()-1); el.value=dateLocaleISO(d); }
+        }
+        async function chargerPointageAssistant(){
+            if(!dbCloud||!utilisateurConnecte||rolePeutGerer()||estRoleLecture())return;
+            initialiserPointageAssistantDate();
+            const date=document.getElementById('ast-pointage-date')?.value||'';
+            const sum=document.getElementById('ast-pointage-summary'), ass=document.getElementById('ast-pointage-assistants'), list=document.getElementById('ast-pointage-list');
+            if(!date){alert('Choisissez une date.');return;}
+            if(sum)sum.innerHTML='<span style="color:var(--text-muted);">Chargement des ventes des collègues...</span>';
+            if(ass)ass.innerHTML=''; if(list)list.innerHTML='';
+            try{
+                const {data,error}=await dbCloud.rpc('get_sales_control_day',{p_date:date});
+                if(error)throw error;
+                const d=data||{};
+                const rawRows=Array.isArray(d.movements)?d.movements:[];
+                const myId=utilisateurConnecte?String(utilisateurConnecte.id||''):'';
+                const myName=String(utilisateurConnecte?.nom||'').trim().toLowerCase();
+                // Double sécurité côté client en complément du filtrage strict SQL
+                const rows=rawRows.filter(r=>{
+                    if(myId && r.assistant_id!==null && r.assistant_id!==undefined && String(r.assistant_id)===myId) return false;
+                    if(myName && String(r.assistant||'').trim().toLowerCase()===myName) return false;
+                    return true;
+                });
+                const nbPointes=rows.filter(r=>Boolean(r.controle_id)).length;
+                const nbRestants=rows.length-nbPointes;
+                const grouped={}; rows.forEach(r=>{const k=String(r.assistant_id||'')+'|'+(r.assistant||'Collègue');(grouped[k]??=[]).push(r);});
+                const groups=Object.entries(grouped).map(([,v])=>({assistant:v[0].assistant||'Collègue',rows:v}));
+                if(sum)sum.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-tile-label">Ventes collègues</div><div class="metric-tile-val">${rows.length}</div></div><div class="metric-tile"><div class="metric-tile-label">Déjà pointés</div><div class="metric-tile-val" style="color:var(--success);">${nbPointes}</div></div><div class="metric-tile"><div class="metric-tile-label">À pointer</div><div class="metric-tile-val" style="color:var(--warning);">${nbRestants}</div></div><div class="metric-tile"><div class="metric-tile-label">Collègues</div><div class="metric-tile-val">${groups.length}</div></div></div>`;
+                if(ass)ass.innerHTML=groups.length?groups.map(g=>`<div class="row-card"><b>${escapeHtml(g.assistant)}</b><span class="row-card-meta tabular">${g.rows.length} mouvement(s) &middot; ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`).join(''):'<p class="section-hint" style="margin:0;">Aucune vente de collègue trouvée pour cette date.</p>';
+                if(list)list.innerHTML=rows.length?`<div class="table-responsive"><table style="min-width:740px;"><thead><tr><th>Heure</th><th>Collègue</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Pointage</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-label="Heure" class="tabular">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td data-label="Collègue">${escapeHtml(r.assistant||'Collègue')}</td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b><br><small style="color:var(--text-muted);">Réf. ${escapeHtml(r.ticket||'')}</small>${r.controleur_nom?`<br><small style="color:var(--primary-dark);">Pointé par : ${escapeHtml(r.controleur_nom)}</small>`:''}</td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="ast-phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ast-ecart-${r.id}" data-label="Écart" class="tabular">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td data-label="Pointage">${r.stock_corrige?'<span class="badge ok">Validé admin</span>':`<button type="button" class="btn-sm" onclick="enregistrerPointageAssistant(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Collègue')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">${r.controle_id?'Mettre à jour':'Pointer'}</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="section-hint" style="margin:0;">Aucune vente de collègue à pointer pour cette journée.</p>';
+                rows.forEach(r=>{const inp=document.getElementById('ast-phys-'+r.id);const out=document.getElementById('ast-ecart-'+r.id);if(inp&&out)inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});});
+            }catch(e){
+                console.error(e);
+                if(sum)sum.innerHTML=`<div class="row-card is-warn" style="margin-top:0;"><div><b>Accès ou mise à jour requise</b><div class="row-card-meta">${escapeHtml(e.message||'Impossible de charger le pointage.')}</div></div></div>`;
+            }
+        }
+        async function enregistrerPointageAssistant(mouvementId,produitId,stockAttendu,quantiteVendue,assistant,produit,dateVente){
+            if(!dbCloud||!utilisateurConnecte||rolePeutGerer()||estRoleLecture())return;
+            const input=document.getElementById('ast-phys-'+mouvementId); const stockPhysique=Number(input?.value);
+            if(!Number.isFinite(stockPhysique)||stockPhysique<0){alert('Stock physique invalide.');return;}
+            try{
+                const {error}=await dbCloud.rpc('enregistrer_controle_vente',{p_mouvement_id:mouvementId,p_produit_id:produitId,p_vente_date:dateVente,p_assistant_id:null,p_assistant:assistant,p_produit_nom:produit,p_quantite_vendue:quantiteVendue,p_stock_attendu:stockAttendu,p_stock_physique:stockPhysique});
+                if(error)throw error;
+                await chargerPointageAssistant();
+                alert(stockPhysique===stockAttendu?'Pointage enregistré : stock conforme.':'Écart signalé avec succès à l’administrateur.');
+            }catch(e){alert('Pointage refusé : '+(e?.message||e));}
+        }
+
+        let traceSelectedProductId=null, traceReportData=null, traceTimelineFiltered=[], traceTimelinePage=0;
+        function rechercherProduitTracabilite(query){
+            const box=document.getElementById('trace-product-results'); if(!box)return;
+            const q=String(query||'').trim().toLowerCase();
+            if(!q){box.style.display='none';box.innerHTML='';return;}
+            const matches=(inventaire||[]).filter(p=>p.actif!==false && ((p.nom||'').toLowerCase().includes(q)||(p.categorie||'').toLowerCase().includes(q))).slice(0,18);
+            box.innerHTML=matches.length
+                ? matches.map(p=>`<div class="search-item" onclick="selectionnerProduitTracabilite(${Number(p.id)})"><div><b>${escapeHtml(p.nom)}</b> <span style="font-size:.76rem;color:var(--text-muted);">(${escapeHtml(p.categorie||'Non classé')})</span></div><span class="tabular" style="font-weight:700;color:var(--primary);">${nombre(p.stock)} u</span></div>`).join('')
+                : '<div class="search-item" style="color:var(--text-muted);cursor:default;">Aucun produit trouvé.</div>';
+            box.style.display='block';
+        }
+        function selectionnerProduitTracabilite(prodId){
+            if(!rolePeutGerer())return;
+            const prod=(inventaire||[]).find(p=>String(p.id)===String(prodId));
+            const box=document.getElementById('trace-product-results'); if(box){box.style.display='none';box.innerHTML='';}
+            if(!prod)return;
+            traceSelectedProductId=prod.id;
+            const input=document.getElementById('trace-product-search'); if(input)input.value=prod.nom||'';
+            const sel=document.getElementById('trace-product-selected');
+            if(sel){
+                sel.style.display='flex'; sel.style.justifyContent='space-between'; sel.style.alignItems='center'; sel.style.flexWrap='wrap'; sel.style.gap='8px';
+                sel.innerHTML=`<div><b>${escapeHtml(prod.nom)}</b> &middot; <span style="color:var(--text-secondary);">${escapeHtml(prod.categorie||'Non classé')}</span></div><div class="tabular" style="font-weight:700;color:var(--primary-dark);">Stock actuel : ${nombre(prod.stock)} u &middot; P.V.U : ${nombre(prod.pvu).toLocaleString('fr-FR')} Fc</div>`;
+            }
+            const dDeb=document.getElementById('trace-date-debut'), dFin=document.getElementById('trace-date-fin');
+            if(dDeb && dFin && (!dDeb.value || !dFin.value)) setTracabilitePeriode('MONTH30', false);
+            chargerTracabiliteProduit();
+        }
+        function setTracabilitePeriode(preset, autoReload=true){
+            const today=new Date(); const endIso=dateLocaleISO(today);
+            let start=new Date(today);
+            if(preset==='TODAY'){ /* same day */ }
+            else if(preset==='WEEK'){ start.setDate(start.getDate()-6); }
+            else if(preset==='THIS_MONTH'){ start=new Date(today.getFullYear(), today.getMonth(), 1); }
+            else { start.setDate(start.getDate()-29); }
+            const dDeb=document.getElementById('trace-date-debut'), dFin=document.getElementById('trace-date-fin');
+            if(dDeb) dDeb.value=dateLocaleISO(start);
+            if(dFin) dFin.value=endIso;
+            document.querySelectorAll('[data-trace-period]').forEach(btn=>btn.classList.toggle('active', btn.getAttribute('data-trace-period')===preset));
+            if(autoReload && traceSelectedProductId) chargerTracabiliteProduit();
+        }
+        async function ouvrirTracabiliteProduit(produitId, dateOpt=null){
+            if(!rolePeutGerer())return;
+            const sec=document.getElementById('sub-admin-controle-ventes');
+            if(!sec || sec.style.display==='none'){
+                await openAdminSubSection('sub-admin-controle-ventes');
+            }
+            changerModeControleVentes('trace');
+            if(dateOpt){
+                const dDeb=document.getElementById('trace-date-debut'), dFin=document.getElementById('trace-date-fin');
+                if(dDeb) dDeb.value=String(dateOpt).slice(0,10);
+                if(dFin) dFin.value=dateLocaleISO(new Date());
+                document.querySelectorAll('[data-trace-period]').forEach(btn=>btn.classList.remove('active'));
+            } else {
+                const dDeb=document.getElementById('trace-date-debut'), dFin=document.getElementById('trace-date-fin');
+                if(dDeb && dFin && (!dDeb.value || !dFin.value)) setTracabilitePeriode('MONTH30', false);
+            }
+            selectionnerProduitTracabilite(produitId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        async function chargerTracabiliteProduit(){
+            if(!dbCloud||!rolePeutGerer())return;
+            if(!traceSelectedProductId){alert('Veuillez d’abord sélectionner un médicament dans la liste.');return;}
+            const debut=document.getElementById('trace-date-debut')?.value||'';
+            const fin=document.getElementById('trace-date-fin')?.value||'';
+            if(!debut||!fin){alert('Choisissez une date de début et une date de fin.');return;}
+            if(fin<debut){alert('La date de fin doit être postérieure ou égale à la date de début.');return;}
+            const sum=document.getElementById('trace-summary'), list=document.getElementById('trace-timeline-list'), lotsCard=document.getElementById('trace-lots-card'), printBtn=document.getElementById('btn-trace-print');
+            if(sum) sum.innerHTML='<span style="color:var(--text-muted);">Analyse de la fiche de traçabilité...</span>';
+            if(list) list.innerHTML='';
+            if(lotsCard) lotsCard.style.display='none';
+            if(printBtn) printBtn.style.display='none';
+            try{
+                const {data,error}=await dbCloud.rpc('get_product_traceability',{p_produit_id:traceSelectedProductId,p_date_debut:debut,p_date_fin:fin});
+                if(error)throw error;
+                traceReportData=data;
+                const b=data?.bilan||{}, p=data?.produit||{};
+                const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+                const anom=Number(b.anomalies_chaine||0);
+                const stockDiff=nombre(p.stock_actuel)-nombre(b.stock_fin);
+                if(sum){
+                    sum.innerHTML=`
+                    <div class="metric-grid">
+                        <div class="metric-tile"><div class="metric-tile-label">Stock début</div><div class="metric-tile-val">${nombre(b.stock_debut)} u</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Entrées / Réappro</div><div class="metric-tile-val" style="color:var(--success);">+${nombre(b.entrees_reappro)} u</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Ventes période</div><div class="metric-tile-val" style="color:var(--accent-blue);">-${nombre(b.ventes_qte)} u</div><div style="font-size:.75rem;color:var(--text-muted);margin-top:2px;" class="tabular">${money(b.ventes_ca)}</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Annulations</div><div class="metric-tile-val" style="color:var(--primary);">+${nombre(b.annulations_qte)} u</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Ajustements</div><div class="metric-tile-val">${nombre(b.ajustements_net)>0?'+':''}${nombre(b.ajustements_net)} u</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Stock fin période</div><div class="metric-tile-val">${nombre(b.stock_fin)} u</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Stock actuel base</div><div class="metric-tile-val" style="color:var(--primary-dark);">${nombre(p.stock_actuel)} u</div></div>
+                        <div class="metric-tile"><div class="metric-tile-label">Chaîne Avant&rarr;Après</div><div class="metric-tile-val" style="font-size:.95rem;color:${anom>0?'var(--danger)':'var(--success)'};">${anom>0?anom+' rupture(s)':'Continue OK'}</div></div>
+                    </div>
+                    ${anom>0?`<div class="row-card is-bad" style="margin-top:10px;"><div><b>Anomalie de séquence détectée (${anom})</b><div class="row-card-meta">Un mouvement indique un « Stock avant » différent du « Stock après » précédent. Vérifiez les lignes surlignées ci-dessous.</div></div></div>`:''}
+                    ${stockDiff!==0?`<div class="row-card is-warn" style="margin-top:8px;"><div><b>Mouvements postérieurs à la période</b><div class="row-card-meta">Écart de ${stockDiff>0?'+':''}${stockDiff} u entre la fin de période (${escapeHtml(fin)}) et le stock actuel en base (${nombre(p.stock_actuel)} u).</div></div></div>`:''}`;
+                }
+                const lots=Array.isArray(data?.lots_actifs)?data.lots_actifs:[];
+                const lotsEl=document.getElementById('trace-lots-summary');
+                if(lotsCard && lotsEl && lots.length){
+                    lotsCard.style.display='block';
+                    lotsEl.innerHTML=lots.map(l=>`<div class="row-card"><div><b>${escapeHtml(l.numero_lot||'LOT')}</b><div class="row-card-meta">Exp. ${formatDateFrCourt(l.date_peremption)} &middot; P.U.A ${nombre(l.prix_achat_lot).toLocaleString('fr-FR')} Fc</div></div><b class="tabular" style="color:var(--primary);">${nombre(l.quantite_restante)} u</b></div>`).join('');
+                }
+                if(printBtn) printBtn.style.display='inline-flex';
+                traceTimelinePage=0;
+                filtrerTracabiliteProduit();
+            }catch(e){
+                console.error(e);
+                if(sum)sum.innerHTML=`<span style="color:var(--danger);">Erreur traçabilité : ${escapeHtml(e.message)}</span>`;
+            }
+        }
+        function badgeTypeMouvementTrace(type){
+            const t=String(type||'').toUpperCase();
+            if(t==='VENTE') return '<span class="badge" style="background:#e0f2fe;color:#0369a1;">VENTE</span>';
+            if(t==='REAPPRO'||t==='AJOUT'||t==='ENTREE') return '<span class="badge ok">ENTRÉE / RÉAPPRO</span>';
+            if(t.startsWith('ANNULATION')) return '<span class="badge warn">ANNULATION</span>';
+            return `<span class="badge" style="background:#f1f5f9;color:#334155;">${escapeHtml(t||'OPÉRATION')}</span>`;
+        }
+        function filtrerTracabiliteProduit(){
+            if(!traceReportData)return;
+            const typeFilter=document.getElementById('trace-filter-type')?.value||'TOUS';
+            const q=(document.getElementById('trace-filter-text')?.value||'').trim().toLowerCase();
+            const all=Array.isArray(traceReportData.movements)?traceReportData.movements:[];
+            traceTimelineFiltered=all.filter(m=>{
+                const t=String(m.type||'').toUpperCase();
+                if(typeFilter==='VENTE' && t!=='VENTE') return false;
+                if(typeFilter==='REAPPRO' && !['REAPPRO','AJOUT','ENTREE'].includes(t)) return false;
+                if(typeFilter==='ANNULATION' && !t.startsWith('ANNULATION')) return false;
+                if(typeFilter==='AJUSTEMENT' && (t==='VENTE'||['REAPPRO','AJOUT','ENTREE'].includes(t)||t.startsWith('ANNULATION'))) return false;
+                if(!q) return true;
+                return String(m.assistant||'').toLowerCase().includes(q)
+                    || String(m.ticket||'').toLowerCase().includes(q)
+                    || String(m.lots_detail||'').toLowerCase().includes(q)
+                    || String(m.observation||'').toLowerCase().includes(q);
+            });
+            traceTimelinePage=0;
+            renderTracabiliteTimeline();
+        }
+        function changerPageTracabilite(dir){
+            const totalPages=Math.max(1, Math.ceil(traceTimelineFiltered.length/15));
+            traceTimelinePage=Math.min(Math.max(0, traceTimelinePage+dir), totalPages-1);
+            renderTracabiliteTimeline();
+        }
+        function renderTracabiliteTimeline(){
+            const list=document.getElementById('trace-timeline-list');
+            const pag=document.getElementById('trace-timeline-pagination');
+            const badge=document.getElementById('trace-count-badge');
+            if(!list)return;
+            const total=traceTimelineFiltered.length;
+            if(badge) badge.textContent=total?`${total} mouvement(s)`:'0 mouvement';
+            if(!total){
+                list.innerHTML='<p class="section-hint" style="margin:6px 0;">Aucun mouvement enregistré pour ce produit sur cette période.</p>';
+                if(pag) pag.style.display='none';
+                return;
+            }
+            const pageSize=15, totalPages=Math.max(1, Math.ceil(total/pageSize));
+            if(traceTimelinePage>=totalPages) traceTimelinePage=totalPages-1;
+            const slice=traceTimelineFiltered.slice(traceTimelinePage*pageSize, (traceTimelinePage+1)*pageSize);
+            list.innerHTML=`<div class="table-responsive"><table style="min-width:860px;"><thead><tr><th>Date &amp; Heure</th><th>Opération</th><th>Agent</th><th>Lot(s)</th><th>Avant</th><th>Var.</th><th>Après</th><th>Détail / Ticket</th></tr></thead><tbody>${slice.map(m=>{
+                const dt=m.created_at?new Date(m.created_at).toLocaleString('fr-FR'):(m.date_texte||'');
+                const delta=nombre(m.delta);
+                const deltaStr=(delta>0?'+':'')+delta;
+                const deltaCol=delta>0?'var(--success)':(delta<0?'var(--danger)':'var(--text-muted)');
+                const ticketBtn=m.ticket?`<button type="button" class="btn-secondary btn-sm" style="margin:0 0 4px;" onclick="afficherTicketDetail(${escapeHtml(JSON.stringify(String(m.ticket)))})">Ticket ${escapeHtml(String(m.ticket))}</button>`:'';
+                const obs=m.observation?`<div style="font-size:.76rem;color:var(--text-muted);">${escapeHtml(m.observation)}</div>`:'';
+                const anomBadge=m.rupture_chaine?`<div style="font-size:.74rem;color:var(--danger);font-weight:700;">Rupture chaîne (${nombre(m.ecart_chaine)>0?'+':''}${nombre(m.ecart_chaine)} u)</div>`:'';
+                return `<tr style="${m.rupture_chaine?'background:#fef2f2;':''}"><td data-label="Date" class="tabular">${escapeHtml(dt)}</td><td data-label="Opération">${badgeTypeMouvementTrace(m.type)}</td><td data-label="Agent"><b>${escapeHtml(m.assistant||'Système')}</b></td><td data-label="Lot(s)" class="mono" style="font-size:.78rem;">${escapeHtml(m.lots_detail||'—')}</td><td data-label="Avant" class="tabular">${nombre(m.stock_avant)}</td><td data-label="Var." class="tabular" style="font-weight:700;color:${deltaCol};">${deltaStr}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(m.stock_apres)}${anomBadge}</td><td data-label="Détail">${ticketBtn}${obs}</td></tr>`;
+            }).join('')}</tbody></table></div>`;
+            if(pag){
+                if(totalPages>1){
+                    pag.style.display='flex';
+                    pag.innerHTML=`<button type="button" class="btn-secondary" onclick="changerPageTracabilite(-1)" ${traceTimelinePage===0?'disabled':''}>&larr; Précédent</button><span class="tabular" style="font-size:.82rem;color:var(--text-muted);font-weight:600;">Page ${traceTimelinePage+1} / ${totalPages} (${total})</span><button type="button" class="btn-secondary" onclick="changerPageTracabilite(1)" ${traceTimelinePage>=totalPages-1?'disabled':''}>Suivant &rarr;</button>`;
+                } else {
+                    pag.style.display='none';
+                }
+            }
+        }
+        async function imprimerTracabiliteProduit(){
+            if(!traceReportData || !rolePeutGerer()) return;
+            const infos=await obtenirInfosPharmacie();
+            const p=traceReportData.produit||{};
+            const per=traceReportData.periode||{};
+            ouvrirApercuImpression({
+                kind:'traceability',
+                title:`Fiche de traçabilité — ${p.nom||'Produit'}`,
+                filename:`tracabilite-${String(p.nom||'produit').replace(/[^a-zA-Z0-9_-]/g,'_')}-${per.debut||''}-${per.fin||''}`,
+                data:traceReportData,
+                rows:traceTimelineFiltered,
+                infos
+            }, 'a4');
+        }
+        function construireHtmlTracabiliteImpression(ctx, fmt){
+            const d=ctx.data||{}, p=d.produit||{}, b=d.bilan||{}, per=d.periode||{}, infos=ctx.infos||{nom:'PharmaSys'};
+            const rows=Array.isArray(ctx.rows)?ctx.rows:[];
+            const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+            const periodeLib=`${formatDateFrCourt(per.debut)} au ${formatDateFrCourt(per.fin)}`;
+            if(fmt==='58mm'||fmt==='80mm'){
+                const cls=fmt==='58mm'?'print-sheet-58mm':'print-sheet-80mm';
+                return `<div class="print-paper ${cls}">
+                    <h2 class="p-center">${escapeHtml(infos.nom||'PharmaSys')}</h2>
+                    <div class="p-center p-muted">SUIVI PRODUIT &middot; ${escapeHtml(periodeLib)}</div>
+                    <hr class="p-hr">
+                    <div><b>${escapeHtml(p.nom||'')}</b> (${escapeHtml(p.categorie||'')})</div>
+                    <hr class="p-hr">
+                    <div class="p-kpi-grid">
+                        <div class="p-kpi-box"><span>Stock début</span><b>${nombre(b.stock_debut)} u</b></div>
+                        <div class="p-kpi-box"><span>Réappros</span><b>+${nombre(b.entrees_reappro)} u</b></div>
+                        <div class="p-kpi-box"><span>Ventes</span><b>-${nombre(b.ventes_qte)} u (${money(b.ventes_ca)})</b></div>
+                        <div class="p-kpi-box"><span>Annulations</span><b>+${nombre(b.annulations_qte)} u</b></div>
+                        <div class="p-kpi-box"><span>Ajustements</span><b>${nombre(b.ajustements_net)} u</b></div>
+                        <div class="p-kpi-box"><span>Stock fin</span><b>${nombre(b.stock_fin)} u</b></div>
+                        <div class="p-kpi-box"><span>Stock actuel</span><b>${nombre(p.stock_actuel)} u</b></div>
+                    </div>
+                    <hr class="p-hr">
+                    <div class="p-muted">Mouvements : ${rows.length} &middot; Ruptures : ${Number(b.anomalies_chaine||0)}</div>
+                    <div class="p-center p-muted" style="margin-top:6px;">Édité le ${new Date().toLocaleString('fr-FR')}</div>
+                </div>`;
+            }
+            return `<div class="print-paper print-sheet-a4">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #0f766e;padding-bottom:10px;margin-bottom:14px;">
+                    <div>
+                        <h2>${escapeHtml(infos.nom||'PharmaSys')}</h2>
+                        <div class="p-muted">${[infos.adresse, infos.telephone, infos.rccm].filter(Boolean).map(escapeHtml).join(' &middot; ')}</div>
+                    </div>
+                    <div class="p-right">
+                        <h3 style="color:#0f766e;">Fiche de traçabilité produit</h3>
+                        <div class="p-muted">Période : ${escapeHtml(periodeLib)}</div>
+                        <div class="p-muted">Édité le ${new Date().toLocaleString('fr-FR')}</div>
+                    </div>
+                </div>
+                <div style="margin-bottom:10px;"><b>Médicament :</b> ${escapeHtml(p.nom||'')} &middot; <b>Catégorie :</b> ${escapeHtml(p.categorie||'Non classé')} &middot; <b>Stock actuel en base :</b> ${nombre(p.stock_actuel)} u</div>
+                <div class="p-kpi-grid">
+                    <div class="p-kpi-box"><div class="p-muted">Stock début période</div><b>${nombre(b.stock_debut)} u</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Entrées / Réappros</div><b style="color:#15803d;">+${nombre(b.entrees_reappro)} u</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Ventes (CA ${money(b.ventes_ca)})</div><b style="color:#0369a1;">-${nombre(b.ventes_qte)} u</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Annulations / Retours</div><b>+${nombre(b.annulations_qte)} u</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Ajustements nets</div><b>${nombre(b.ajustements_net)>0?'+':''}${nombre(b.ajustements_net)} u</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Stock fin / Chaîne</div><b>${nombre(b.stock_fin)} u (${Number(b.anomalies_chaine||0)} anomalie)</b></div>
+                </div>
+                <h3 style="margin-top:14px;">Chronologie des mouvements (${rows.length})</h3>
+                <table class="p-table"><thead><tr><th>Date &amp; Heure</th><th>Opération</th><th>Agent</th><th>Lot(s)</th><th class="p-right">Avant</th><th class="p-right">Var.</th><th class="p-right">Après</th><th>Ticket / Détail</th></tr></thead><tbody>
+                    ${rows.length?rows.map(m=>`<tr><td>${escapeHtml(m.created_at?new Date(m.created_at).toLocaleString('fr-FR'):(m.date_texte||''))}</td><td>${escapeHtml(m.type||'')}</td><td>${escapeHtml(m.assistant||'')}</td><td>${escapeHtml(m.lots_detail||'—')}</td><td class="p-right">${nombre(m.stock_avant)}</td><td class="p-right">${nombre(m.delta)>0?'+':''}${nombre(m.delta)}</td><td class="p-right">${nombre(m.stock_apres)}</td><td>${escapeHtml([m.ticket?('Ticket '+m.ticket):'', m.observation||''].filter(Boolean).join(' · '))}</td></tr>`).join(''):'<tr><td colspan="8" class="p-center p-muted">Aucun mouvement sur cette période.</td></tr>'}
+                </tbody></table>
+            </div>`;
+        }
+
         async function openAdminSubSection(sectionId) {
             document.getElementById("admin-main-menu-grid").style.display = "none";
             document.querySelectorAll(".admin-section").forEach(sec => sec.style.display = "none");
@@ -2510,6 +2923,7 @@
             }
             else if (sectionId === "sub-admin-controle-ventes") {
                 initialiserControleVentesDate();
+                changerModeControleVentes('jour');
                 requestAnimationFrame(() => chargerControleVentesJour());
             }
             else if (sectionId === "sub-admin-logistique") {
@@ -3447,7 +3861,7 @@
         function renderProductCategoriesSettings() {
             const zone=document.getElementById('settings-product-categories'); if(!zone) return;
             const cats=categoriesCatalogueDisponibles();
-            zone.innerHTML=cats.length ? cats.map(c=>`<span class="tag-chip"><span>${escapeHtml(c)}</span><button type="button" class="tag-chip-remove" title="Retirer" onclick='supprimerCategorieProduit(${JSON.stringify(c)})'>&times;</button></span>`).join('') : '<span class="section-hint">Aucune catégorie enregistrée.</span>';
+            zone.innerHTML=cats.length ? cats.map(c=>`<span class="tag-chip"><span>${escapeHtml(c)}</span><button type="button" class="tag-chip-remove" title="Retirer" onclick="supprimerCategorieProduit(${escapeHtml(JSON.stringify(c))})">&times;</button></span>`).join('') : '<span class="section-hint">Aucune catégorie enregistrée.</span>';
         }
         function renderCatalogueCategoryFilters() {
             const cats=categoriesCatalogueDisponibles();
@@ -3456,7 +3870,7 @@
                 zone.innerHTML=['TOUTES',...cats,'À classer'].map(c=>{
                     const active = catalogueCategorieSelectionnee === c;
                     const label = c === 'TOUTES' ? 'Toutes' : c;
-                    return `<button type="button" onclick='choisirCategorieCatalogue(${JSON.stringify(c)})' style="background:${active?'var(--primary)':'var(--surface-soft)'};color:${active?'#fff':'var(--text-secondary)'};border:1px solid ${active?'var(--primary)':'var(--border-color)'};">${escapeHtml(label)}</button>`;
+                    return `<button type="button" onclick="choisirCategorieCatalogue(${escapeHtml(JSON.stringify(c))})" style="background:${active?'var(--primary)':'var(--surface-soft)'};color:${active?'#fff':'var(--text-secondary)'};border:1px solid ${active?'var(--primary)':'var(--border-color)'};">${escapeHtml(label)}</button>`;
                 }).join('');
             });
         }
@@ -3467,7 +3881,7 @@
             zone.innerHTML=['TOUTES',...cats].map(c=>{
                 const active = assistantCategorieSelectionnee === c;
                 const label = c === 'TOUTES' ? 'Toutes' : c;
-                return `<button type="button" onclick='choisirCategorieAssistant(${JSON.stringify(c)})' style="background:${active?'var(--primary)':'var(--surface-soft)'};color:${active?'#fff':'var(--text-secondary)'};border:1px solid ${active?'var(--primary)':'var(--border-color)'};">${escapeHtml(label)}</button>`;
+                return `<button type="button" onclick="choisirCategorieAssistant(${escapeHtml(JSON.stringify(c))})" style="background:${active?'var(--primary)':'var(--surface-soft)'};color:${active?'#fff':'var(--text-secondary)'};border:1px solid ${active?'var(--primary)':'var(--border-color)'};">${escapeHtml(label)}</button>`;
             }).join('');
         }
         function choisirCategorieAssistant(c){
@@ -4322,7 +4736,7 @@
             const slice=rows.slice(assistantTicketsPage*pageSize,(assistantTicketsPage+1)*pageSize);
             el.innerHTML=slice.map(t=>{
                 const annule=String(t.statut||'').toUpperCase()==='ANNULEE';
-                return `<div class="row-card ${annule?'is-bad':''}"><div><b>Ticket ${escapeHtml(String(t.id))}</b> ${annule?'<span class="badge alert">ANNULÉ</span>':''}<div class="row-card-meta">${escapeHtml(t.date||'')} ${escapeHtml(t.heure||'')} &middot; ${Number(t.nb_articles||0)} art.${t.assistant?' &middot; '+escapeHtml(t.assistant):''}</div><div class="tabular" style="font-weight:700;margin-top:2px;">${nombre(t.montant_total).toLocaleString('fr-FR')} Fc</div></div><button type="button" class="btn-secondary btn-sm" style="white-space:nowrap;" onclick='afficherTicketDetail(${JSON.stringify(String(t.id))})'>Détail / actions</button></div>`;
+                return `<div class="row-card ${annule?'is-bad':''}"><div><b>Ticket ${escapeHtml(String(t.id))}</b> ${annule?'<span class="badge alert">ANNULÉ</span>':''}<div class="row-card-meta">${escapeHtml(t.date||'')} ${escapeHtml(t.heure||'')} &middot; ${Number(t.nb_articles||0)} art.${t.assistant?' &middot; '+escapeHtml(t.assistant):''}</div><div class="tabular" style="font-weight:700;margin-top:2px;">${nombre(t.montant_total).toLocaleString('fr-FR')} Fc</div></div><button type="button" class="btn-secondary btn-sm" style="white-space:nowrap;" onclick="afficherTicketDetail(${escapeHtml(JSON.stringify(String(t.id)))})">Détail / actions</button></div>`;
             }).join('');
             if(pagEl){
                 if(totalPages>1){
@@ -4773,7 +5187,9 @@
             const root = document.getElementById("pharma-print-root");
             const html = printPreviewContext.kind === "ticket"
                 ? construireHtmlTicketImpression(printPreviewContext, printPreviewFormat)
-                : construireHtmlRapportImpression(printPreviewContext, printPreviewFormat);
+                : printPreviewContext.kind === "traceability"
+                    ? construireHtmlTracabiliteImpression(printPreviewContext, printPreviewFormat)
+                    : construireHtmlRapportImpression(printPreviewContext, printPreviewFormat);
             if (stage) stage.innerHTML = html;
             if (root) root.innerHTML = html;
             assurerStylePageImpression(printPreviewFormat);
@@ -4956,7 +5372,7 @@
             } else {
                 container.innerHTML = slice.map(v => {
                     const estAnnulee = v.statut === "ANNULEE";
-                    return `<div class="row-card ${estAnnulee ? "is-bad" : "is-ok"}"><div><b>${escapeHtml(v.nom||"")}</b> &middot; <span class="tabular">${nombre(v.quantite)} u &agrave; ${nombre(v.pvu)} Fc</span><div class="row-card-meta">${escapeHtml(v.date||"")} ${escapeHtml(v.heure||"")} &middot; ${escapeHtml(v.assistant||"")}</div></div><div style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><b class="tabular">${nombre(v.total)} Fc</b>${estAnnulee ? "<span class=\"badge alert\">ANNULÉE</span>" : ""}<button type="button" class="btn-danger btn-sm" onclick='annulerVente(${JSON.stringify(v.id)})' ${estAnnulee ? "disabled" : ""}>Annuler</button></div></div>`;
+                    return `<div class="row-card ${estAnnulee ? "is-bad" : "is-ok"}"><div><b>${escapeHtml(v.nom||"")}</b> &middot; <span class="tabular">${nombre(v.quantite)} u &agrave; ${nombre(v.pvu)} Fc</span><div class="row-card-meta">${escapeHtml(v.date||"")} ${escapeHtml(v.heure||"")} &middot; ${escapeHtml(v.assistant||"")}</div></div><div style="display:flex;align-items:center;gap:8px;flex-shrink:0;"><b class="tabular">${nombre(v.total)} Fc</b>${estAnnulee ? "<span class=\"badge alert\">ANNULÉE</span>" : ""}<button type="button" class="btn-danger btn-sm" onclick="annulerVente(${escapeHtml(JSON.stringify(v.id))})" ${estAnnulee ? "disabled" : ""}>Annuler</button></div></div>`;
                 }).join("");
             }
             if (pagEl) {
@@ -5207,15 +5623,18 @@
         }
 
         function switchScreen(screen) {
-            const screenIds=["screen-assistant","screen-mouvements","screen-reseau","screen-admin"];
+            const screenIds=["screen-assistant","screen-mouvements","screen-pointage","screen-reseau","screen-admin"];
             screenIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
             document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
-            const map={assistant:["screen-assistant","nav-assistant"],mouvements:["screen-mouvements","nav-mouvements"],reseau:["screen-reseau","nav-reseau"],admin:["screen-admin","tab-admin-nav"]};
-            const cfg=map[screen]; if(!cfg)return; if(screen==='admin'&&(!utilisateurConnecte||!rolePeutGerer()))return;
+            const map={assistant:["screen-assistant","nav-assistant"],mouvements:["screen-mouvements","nav-mouvements"],pointage:["screen-pointage","nav-pointage"],reseau:["screen-reseau","nav-reseau"],admin:["screen-admin","tab-admin-nav"]};
+            const cfg=map[screen]; if(!cfg)return;
+            if(screen==='admin'&&(!utilisateurConnecte||!rolePeutGerer()))return;
+            if(screen==='pointage'&&(!utilisateurConnecte||rolePeutGerer()||estRoleLecture()))return;
             const el=document.getElementById(cfg[0]),nav=document.getElementById(cfg[1]); if(el)el.style.display="block"; if(nav)nav.classList.add("active");
             runAfterPaint(async()=>{
                 if(screen==='assistant'){if(typeof chargerDepensesAssistant==='function')await chargerDepensesAssistant();if(typeof chargerMesCredits==='function')await chargerMesCredits();if(typeof chargerHistoriqueTicketsAssistant==='function')await chargerHistoriqueTicketsAssistant();}
                 else if(screen==='mouvements'){if(typeof renderMouvements==='function')renderMouvements({skipRemoteCash:true});if(typeof chargerMouvementsCaisse==='function')await chargerMouvementsCaisse(true);}
+                else if(screen==='pointage'){if(typeof initialiserPointageAssistantDate==='function')initialiserPointageAssistantDate();if(typeof chargerPointageAssistant==='function')await chargerPointageAssistant();}
                 else if(screen==='reseau'){if(typeof actualiserDiagnosticReseau==='function')actualiserDiagnosticReseau();}
                 else if(screen==='admin'){if(typeof closeAdminSubSection==='function')closeAdminSubSection();if(typeof renderAdminScreen==='function')renderAdminScreen();if(typeof renderTop10Ventes==='function')renderTop10Ventes();}
             });
