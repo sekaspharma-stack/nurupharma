@@ -501,6 +501,49 @@
         }
         @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
         @media (display-mode:standalone){.lien-apk{display:none!important}}
+
+        /* Multi-lots FEFO panel */
+        .lots-panel{margin-top:14px;border-top:1px solid var(--border-color);padding-top:14px}
+        .lot-row-card{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-color);border-radius:8px;background:#fff;margin-bottom:8px;font-size:.84rem;flex-wrap:wrap}
+        .lot-row-card.is-fefo{border-color:#86efac;background:#f0fdf4}
+        .lot-row-card.is-expired{border-color:#fca5a5;background:#fef2f2}
+        .lot-row-card.is-soon{border-color:#fde68a;background:#fffbeb}
+        .lot-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+        /* Integrated Thermal (58mm / 80mm) & A4 Print Preview */
+        #pharma-print-root{display:none}
+        .print-format-bar{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#f8faf9;border-bottom:1px solid var(--border-color)}
+        .print-format-btn{width:auto!important;margin:0!important;min-height:36px!important;padding:6px 12px!important;font-size:.8rem!important;white-space:nowrap;flex-shrink:0}
+        .print-format-btn.active{background:var(--primary)!important;color:#fff!important;border-color:var(--primary)!important}
+        .print-preview-stage{background:#e2e8f0;padding:16px;max-height:62vh;overflow:auto;display:flex;justify-content:center;align-items:flex-start}
+        .print-paper{background:#fff;color:#0f172a;box-shadow:0 8px 24px rgba(15,23,42,.15);border-radius:4px;font-variant-numeric:tabular-nums}
+        .print-sheet-58mm{width:220px;max-width:100%;padding:10px 8px;font-family:var(--font-mono),'Courier New',monospace;font-size:10.5px;line-height:1.35}
+        .print-sheet-80mm{width:302px;max-width:100%;padding:14px 12px;font-family:var(--font-mono),'Courier New',monospace;font-size:12px;line-height:1.4}
+        .print-sheet-a4{width:100%;max-width:740px;padding:24px 28px;font-family:var(--font-sans),Arial,sans-serif;font-size:13px;line-height:1.45}
+        .print-paper h2,.print-paper h3{margin:0 0 4px;color:#0f172a}
+        .print-paper .p-center{text-align:center}
+        .print-paper .p-right{text-align:right}
+        .print-paper .p-muted{color:#475569;font-size:.88em}
+        .print-paper .p-hr{border:0;border-top:1px dashed #64748b;margin:8px 0}
+        .print-paper .p-table{width:100%;border-collapse:collapse;margin:6px 0}
+        .print-paper .p-table th,.print-paper .p-table td{padding:3px 2px;border-bottom:1px dotted #cbd5e1;vertical-align:top;font-size:inherit}
+        .print-paper.print-sheet-a4 .p-table th,.print-paper.print-sheet-a4 .p-table td{padding:7px 8px;border:1px solid #cbd5e1}
+        .print-paper.print-sheet-a4 .p-table th{background:#f1f5f9;font-weight:700}
+        .print-paper .p-total-row{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:1.15em;margin-top:4px}
+        .print-paper .p-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+        .print-paper.print-sheet-58mm .p-kpi-grid,.print-paper.print-sheet-80mm .p-kpi-grid{grid-template-columns:1fr;gap:4px}
+        .print-paper .p-kpi-box{border:1px solid #cbd5e1;border-radius:6px;padding:8px}
+        .print-paper.print-sheet-58mm .p-kpi-box,.print-paper.print-sheet-80mm .p-kpi-box{border:0;border-bottom:1px dotted #cbd5e1;border-radius:0;padding:3px 0;display:flex;justify-content:space-between}
+
+        @media print{
+            html,body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
+            body>*:not(#pharma-print-root){display:none!important}
+            #pharma-print-root{display:block!important;position:static!important;width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+            #pharma-print-root .print-paper{box-shadow:none!important;border-radius:0!important;margin:0 auto!important;max-width:none!important}
+            #pharma-print-root .print-sheet-58mm{width:54mm!important;padding:1mm!important}
+            #pharma-print-root .print-sheet-80mm{width:74mm!important;padding:2mm!important}
+            #pharma-print-root .print-sheet-a4{width:100%!important;padding:0!important}
+        }
     </style>
 </head>
 <body>
@@ -915,13 +958,35 @@
                         <button class="btn-secondary" onclick="const p = inventaire.find(prod => prod.id === selectedProductIdAdm); if(p) { afficherSuiviStockMedicament(p.id, p.nom); }" style="margin:0;">Suivi de stock</button>
                     </div>
                     <div style="border-top:1px solid var(--border-color);margin:14px 0;padding-top:14px;">
-                        <label class="field-label" for="focus-input-reapp" style="color:var(--warning);">Ajouter du stock (réapprovisionnement)</label>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <input type="number" id="focus-input-reapp" placeholder="Quantité reçue à ajouter..." min="1" style="flex:1;min-width:160px;margin:0;">
-                            <button onclick="applyReapp()" class="btn-accent" style="width:auto;margin:0;">Confirmer l'entrée</button>
+                        <label class="field-label" style="color:var(--warning);margin-bottom:8px;">Ajouter un nouveau lot / réapprovisionnement</label>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:8px;">
+                            <div>
+                                <label class="field-label" for="focus-input-reapp">Quantité reçue</label>
+                                <input type="number" id="focus-input-reapp" placeholder="Ex : 20" min="1" style="margin:0;">
+                            </div>
+                            <div>
+                                <label class="field-label" for="focus-reapp-lot">N&deg; de lot</label>
+                                <input type="text" id="focus-reapp-lot" placeholder="Auto si vide" style="margin:0;">
+                            </div>
+                            <div>
+                                <label class="field-label" for="focus-reapp-peremption">Péremption du lot</label>
+                                <input type="date" id="focus-reapp-peremption" style="margin:0;">
+                            </div>
+                            <div>
+                                <label class="field-label" for="focus-reapp-pua">P.U.A du lot (Fc)</label>
+                                <input type="number" id="focus-reapp-pua" placeholder="Identique P.U.A" min="0" style="margin:0;">
+                            </div>
                         </div>
+                        <button onclick="applyReapp()" class="btn-accent" style="width:auto;margin:0;">Confirmer l'entrée de lot</button>
                     </div>
-                    <button class="btn-secondary" style="color:var(--danger);border-color:#fecaca;margin:0;" onclick="archiverProduit()">Archiver / retirer de la liste active</button>
+                    <div id="focus-lots-panel" class="lots-panel">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span class="field-label" style="margin:0;color:var(--primary-dark);">Lots en stock (sortie prioritaire FEFO)</span>
+                            <span id="focus-lots-summary" class="tabular" style="font-size:.78rem;color:var(--text-muted);font-weight:600;"></span>
+                        </div>
+                        <div id="focus-lots-list" class="scroll-panel" style="max-height:240px;"></div>
+                    </div>
+                    <button class="btn-secondary" style="color:var(--danger);border-color:#fecaca;margin:12px 0 0;" onclick="archiverProduit()">Archiver / retirer de la liste active</button>
                 </div>
                 <div class="card">
                     <div class="card-title">Ajouter un nouveau médicament</div>
@@ -934,6 +999,10 @@
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                         <div><label class="field-label" for="new-stock">Stock initial</label><input type="number" id="new-stock" placeholder="0" value="0"></div>
                         <div><label class="field-label" for="new-categorie">Catégorie</label><select id="new-categorie"><option value="">Choisir une catégorie...</option></select></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <div><label class="field-label" for="new-lot">N&deg; de lot initial (optionnel)</label><input type="text" id="new-lot" placeholder="Ex : LOT-INITIAL"></div>
+                        <div><label class="field-label" for="new-peremption">Péremption initiale (optionnel)</label><input type="date" id="new-peremption"></div>
                     </div>
                     <button onclick="addNewProduct()">Créer et enregistrer l'article</button>
                 </div>
@@ -1385,6 +1454,59 @@
             <div id='notifications-list' style='padding:14px 20px;max-height:60vh;overflow-y:auto;'>Chargement...</div>
         </div>
     </div>
+
+    <div id='lot-edit-modal' class='pharma-modal-overlay' style='z-index:100001;'>
+        <div class='pharma-modal-dialog' style='max-width:460px;'>
+            <div class='pharma-modal-header'>
+                <h3 id='lot-modal-title'>Modifier le lot</h3>
+                <button class='pharma-modal-close' onclick='fermerLotModal()' aria-label='Fermer'>&times;</button>
+            </div>
+            <div class='pharma-modal-body'>
+                <input type='hidden' id='lot-modal-id'>
+                <input type='hidden' id='lot-modal-mode' value='edit'>
+                <div id='lot-modal-context' style='margin-bottom:12px;padding:10px;border-radius:8px;background:#f8faf9;border:1px solid var(--border-color);font-size:.84rem;color:var(--text-secondary);'></div>
+                <label class='field-label' for='lot-modal-numero'>Num&eacute;ro de lot</label>
+                <input type='text' id='lot-modal-numero' placeholder='Ex : LOT-2026-A'>
+                <label class='field-label' for='lot-modal-peremption'>Date de p&eacute;remption</label>
+                <input type='date' id='lot-modal-peremption'>
+                <div id='lot-modal-split-qty-wrap' style='display:none;'>
+                    <label class='field-label' for='lot-modal-quantite'>Quantit&eacute; &agrave; isoler dans ce lot</label>
+                    <input type='number' id='lot-modal-quantite' min='1' placeholder='Quantité'>
+                </div>
+                <label class='field-label' for='lot-modal-pua'>Prix d'achat du lot (Fc)</label>
+                <input type='number' id='lot-modal-pua' min='0' placeholder='0'>
+                <div class='pharma-modal-actions'>
+                    <button class='btn-secondary' onclick='fermerLotModal()'>Annuler</button>
+                    <button onclick='enregistrerLotModal()'>Enregistrer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id='print-preview-modal' class='pharma-modal-overlay' style='z-index:100002;'>
+        <div class='pharma-modal-dialog' style='max-width:820px;'>
+            <div class='pharma-modal-header' style='background:var(--primary);color:#fff;'>
+                <div>
+                    <h3 id='print-preview-title' style='color:#fff;margin:0;'>Aper&ccedil;u d'impression</h3>
+                    <div id='print-preview-subtitle' style='font-size:.78rem;opacity:.9;margin-top:2px;'>Format thermique 58/80 mm ou PDF A4</div>
+                </div>
+                <button class='pharma-modal-close' onclick='fermerApercuImpression()' aria-label='Fermer'>&times;</button>
+            </div>
+            <div class='print-format-bar'>
+                <button type='button' class='btn-secondary print-format-btn' data-print-format='58mm' onclick='changerFormatImpression("58mm")'>Thermique 58 mm</button>
+                <button type='button' class='btn-secondary print-format-btn active' data-print-format='80mm' onclick='changerFormatImpression("80mm")'>Thermique 80 mm</button>
+                <button type='button' class='btn-secondary print-format-btn' data-print-format='a4' onclick='changerFormatImpression("a4")'>Format A4 / PDF</button>
+            </div>
+            <div id='print-preview-stage' class='print-preview-stage'></div>
+            <div style='padding:12px 16px;background:#fff;border-top:1px solid var(--border-color);display:flex;gap:8px;flex-wrap:wrap;align-items:center;'>
+                <button type='button' onclick='lancerImpressionIntegree()' style='flex:2;min-width:170px;margin:0;'>Imprimer / Enregistrer PDF</button>
+                <button type='button' class='btn-secondary' onclick='telechargerImpressionHTML()' style='flex:1;min-width:140px;margin:0;'>T&eacute;l&eacute;charger HTML</button>
+                <button type='button' class='btn-secondary' onclick='fermerApercuImpression()' style='width:auto;margin:0;'>Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id='pharma-print-root' aria-hidden='true'></div>
     <script>
         /* ===== Fuseau horaire PharmaSys : Lubumbashi (CAT, UTC+2, sans heure d'été), quel que soit le fuseau du téléphone ===== */
         (function () {
@@ -1633,6 +1755,8 @@
         }
 
         let inventaire = [];
+        let lotsProduits = [];
+        let lotsTableDisponible = true;
         let historiqueVentes = [];
         let historiqueVentesTop10 = [];
         let mouvementsStock = [];
@@ -1768,8 +1892,8 @@
         async function idbClearOperations(){const db=await openOfflineDb();return new Promise((resolve,reject)=>{const tx=db.transaction("operations","readwrite");tx.objectStore("operations").clear();tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
         async function idbSetCache(key,value){const db=await openOfflineDb();return new Promise((resolve,reject)=>{const tx=db.transaction("cache","readwrite");tx.objectStore("cache").put({key,value,updated_at:new Date().toISOString()});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
         async function idbGetCache(key){const db=await openOfflineDb();return new Promise((resolve,reject)=>{const tx=db.transaction("cache","readonly");const req=tx.objectStore("cache").get(key);req.onsuccess=()=>resolve(req.result?.value||null);req.onerror=()=>reject(req.error);});}
-        async function sauvegarderCacheLocal(){try{await idbSetCache("inventaire",inventaire);await idbSetCache("clients",clients);await idbSetCache("historiqueVentes",historiqueVentes);await idbSetCache("mouvementsStock",mouvementsStock);await idbSetCache("utilisateurs",listeUtilisateurs);}catch(e){console.warn("Cache local:",e.message)}}
-        async function restaurerCacheLocal(){try{const [inv,cl,hv,mv,us]=await Promise.all([idbGetCache("inventaire"),idbGetCache("clients"),idbGetCache("historiqueVentes"),idbGetCache("mouvementsStock"),idbGetCache("utilisateurs")]);if(inv)inventaire=inv;if(cl)clients=cl;if(hv)historiqueVentes=hv;if(mv)mouvementsStock=mv;if(us)listeUtilisateurs=us;refreshUI();return !!inv;}catch(e){console.warn("Restauration cache:",e.message);return false}}
+        async function sauvegarderCacheLocal(){try{await idbSetCache("inventaire",inventaire);await idbSetCache("lotsProduits",lotsProduits);await idbSetCache("clients",clients);await idbSetCache("historiqueVentes",historiqueVentes);await idbSetCache("mouvementsStock",mouvementsStock);await idbSetCache("utilisateurs",listeUtilisateurs);}catch(e){console.warn("Cache local:",e.message)}}
+        async function restaurerCacheLocal(){try{const [inv,lots,cl,hv,mv,us]=await Promise.all([idbGetCache("inventaire"),idbGetCache("lotsProduits"),idbGetCache("clients"),idbGetCache("historiqueVentes"),idbGetCache("mouvementsStock"),idbGetCache("utilisateurs")]);if(inv)inventaire=inv;if(lots)lotsProduits=lots;if(cl)clients=cl;if(hv)historiqueVentes=hv;if(mv)mouvementsStock=mv;if(us)listeUtilisateurs=us;refreshUI();return !!inv;}catch(e){console.warn("Restauration cache:",e.message);return false}}
 
         async function migrerAncienneFileAttente() {
             try {
@@ -2001,6 +2125,20 @@
                 const { data: users, error: errUsers } = await dbCloud.from("utilisateurs").select("*").order("nom", { ascending: true });
                 if (errUsers) throw new Error("Lecture utilisateurs impossible : " + errUsers.message);
                 inventaire = inv || [];
+                try {
+                    const lots = await lireToutesLesLignes(() => dbCloud.from("produits_lots").select("*").eq("actif", true).order("date_peremption", { ascending: true, nullsFirst: false }).order("id", { ascending: true }));
+                    lotsProduits = lots || [];
+                    lotsTableDisponible = true;
+                } catch (eLot) {
+                    const mLot = String(eLot?.message || "");
+                    if (/42P01|PGRST205|does not exist|produits_lots/i.test(mLot)) {
+                        lotsTableDisponible = false;
+                        lotsProduits = [];
+                    } else {
+                        console.warn("Lecture lots produits :", mLot);
+                        lotsProduits = [];
+                    }
+                }
                 let controlesRecents = [], errControles = null;
                 try { controlesRecents = await lireToutesLesLignes(() => dbCloud.from("controles_inventaire_derniers").select("id,inventaire_id,produit_id,stock_physique,ecart,statut,stock_corrige,date_controle,vente_apres_controle").or("source.is.null,source.neq.VENTE").order("id", { ascending: true })); } catch (e) { errControles = e; }
                 if (errControles) { console.warn("Lecture des derniers contrôles impossible (migration SQL appliquée ?) :", errControles.message || errControles); controlesRecents = []; }
@@ -2249,10 +2387,69 @@
             }
         }
 
+        function obtenirLotsProduit(produitId, inclureVides = false) {
+            const list = (lotsProduits || []).filter(l => String(l.produit_id) === String(produitId) && l.actif !== false && (inclureVides || nombre(l.quantite_restante) > 0));
+            return list.slice().sort((a, b) => {
+                const da = a.date_peremption ? String(a.date_peremption) : '9999-12-31';
+                const db = b.date_peremption ? String(b.date_peremption) : '9999-12-31';
+                if (da !== db) return da.localeCompare(db);
+                return Number(a.id || 0) - Number(b.id || 0);
+            });
+        }
+        function obtenirProchainePeremptionProduit(produit) {
+            if (!produit) return null;
+            const actifs = obtenirLotsProduit(produit.id, false);
+            const avecDate = actifs.find(l => l.date_peremption);
+            if (avecDate) return avecDate.date_peremption;
+            return produit.peremption || null;
+        }
+        function formatDateFrCourt(iso) {
+            if (!iso) return '—';
+            const parts = String(iso).slice(0, 10).split('-');
+            return parts.length === 3 ? parts.reverse().join('/') : String(iso);
+        }
+
         async function renderPeremptionAlerts(){
             const el=document.getElementById('admin-peremption-liste');if(!el)return;
-            const arr=inventaire.filter(p=>p.actif!==false&&p.peremption).map(p=>({...p,j:joursAvantPeremption(p.peremption),val:nombre(p.stock)*nombre(p.pua)})).filter(p=>p.j<=180).sort((a,b)=>a.j-b.j);
-            el.innerHTML=arr.length?arr.slice(0,20).map(p=>`<div class="row-card ${p.j<=30?'is-bad':p.j<=90?'is-warn':''}"><div><b>${escapeHtml(p.nom)}</b><div class="row-card-meta tabular">Exp. ${p.peremption.split('-').reverse().join('/')} &middot; ${nombre(p.stock)} u &middot; ${p.val.toFixed(0)} Fc immobilisés</div></div><b class="tabular" style="color:${p.j<=30?'var(--danger)':p.j<=90?'var(--warning)':'var(--text-muted)'};">${p.j<0?'EXPIRÉ':Math.ceil(p.j)+' j'}</b></div>`).join(''):'<p class="section-hint" style="margin:0;">Aucun produit à risque dans les 180 jours.</p>';
+            const alertes = [];
+            const produitsAvecLots = new Set();
+            (lotsProduits || []).forEach(l => {
+                if (l.actif === false || nombre(l.quantite_restante) <= 0 || !l.date_peremption) return;
+                const prod = inventaire.find(p => p.actif !== false && String(p.id) === String(l.produit_id));
+                if (!prod) return;
+                produitsAvecLots.add(String(prod.id));
+                const j = joursAvantPeremption(l.date_peremption);
+                if (j <= 180) {
+                    const puaUnit = Number(l.prix_achat_lot ?? prod.pua ?? 0);
+                    alertes.push({
+                        produit_id: prod.id,
+                        nom: prod.nom,
+                        lot: l.numero_lot || 'LOT',
+                        peremption: l.date_peremption,
+                        qte: nombre(l.quantite_restante),
+                        j,
+                        val: nombre(l.quantite_restante) * puaUnit
+                    });
+                }
+            });
+            inventaire.filter(p => p.actif !== false && p.peremption && !produitsAvecLots.has(String(p.id))).forEach(p => {
+                const j = joursAvantPeremption(p.peremption);
+                if (j <= 180) {
+                    alertes.push({
+                        produit_id: p.id,
+                        nom: p.nom,
+                        lot: null,
+                        peremption: p.peremption,
+                        qte: nombre(p.stock),
+                        j,
+                        val: nombre(p.stock) * nombre(p.pua)
+                    });
+                }
+            });
+            alertes.sort((a, b) => a.j - b.j);
+            el.innerHTML = alertes.length
+                ? alertes.slice(0, 24).map(a => `<div class="row-card ${a.j <= 30 ? 'is-bad' : a.j <= 90 ? 'is-warn' : ''}" style="cursor:pointer;" onclick='selectProduct(${Number(a.produit_id)}, "adm")'><div><b>${escapeHtml(a.nom)}</b>${a.lot ? ` <span class="mono" style="font-size:.76rem;color:var(--text-secondary);">(${escapeHtml(a.lot)})</span>` : ''}<div class="row-card-meta tabular">Exp. ${formatDateFrCourt(a.peremption)} &middot; ${a.qte} u &middot; ${a.val.toFixed(0)} Fc immobilisés</div></div><b class="tabular" style="color:${a.j <= 30 ? 'var(--danger)' : a.j <= 90 ? 'var(--warning)' : 'var(--text-muted)'};">${a.j < 0 ? 'EXPIRÉ' : Math.ceil(a.j) + ' j'}</b></div>`).join('')
+                : '<p class="section-hint" style="margin:0;">Aucun lot ou produit à risque dans les 180 jours.</p>';
         }
 
         function initialiserControleVentesDate(){
@@ -2397,8 +2594,9 @@
         async function exporterDonnees() {
             try {
                 const safeRead = async fn => { try { return await fn(); } catch (_) { return []; } };
-                const [inv, ventes, mouv, tickets, lignes, paiements, caisse, clientsExp, cats, seuils, params, controles] = await Promise.all([
+                const [inv, lots, ventes, mouv, tickets, lignes, paiements, caisse, clientsExp, cats, seuils, params, controles] = await Promise.all([
                     lireToutesLesLignes(() => dbCloud.from("inventaire").select("*").order("id", { ascending: true })),
+                    safeRead(() => lireToutesLesLignes(() => dbCloud.from("produits_lots").select("*").order("id", { ascending: true }))),
                     lireToutesLesLignes(() => dbCloud.from("historique_ventes").select("*").order("id", { ascending: true })),
                     lireToutesLesLignes(() => dbCloud.from("mouvements_stock").select("*").order("id", { ascending: true })),
                     safeRead(() => lireToutesLesLignes(() => dbCloud.from("tickets").select("*").order("created_at", { ascending: true }))),
@@ -2413,10 +2611,11 @@
                 ]);
                 const { data: users } = await dbCloud.from("utilisateurs").select("*");
                 const sauvegarde = {
-                    version: 2,
+                    version: 3,
                     date: new Date().toISOString(),
                     tenant_id: TENANT_ID,
                     inventaire: inv,
+                    produits_lots: lots,
                     historique_ventes: ventes,
                     mouvements_stock: mouv,
                     utilisateurs: users || [],
@@ -2450,12 +2649,16 @@
                 if (!sauvegarde.inventaire || !sauvegarde.historique_ventes) throw new Error("Fichier invalide.");
                 await dbCloud.from("historique_ventes").delete().eq("tenant_id", TENANT_ID).neq("id", "");
                 await dbCloud.from("mouvements_stock").delete().eq("tenant_id", TENANT_ID).gt("id", 0);
+                try { await dbCloud.from("produits_lots").delete().eq("tenant_id", TENANT_ID).gt("id", 0); } catch(_) {}
                 await dbCloud.from("inventaire").delete().eq("tenant_id", TENANT_ID).gt("id", 0);
                 if (sauvegarde.utilisateurs && sauvegarde.utilisateurs.length) {
                     await dbCloud.from("utilisateurs").delete().eq("tenant_id", TENANT_ID).neq("id", utilisateurConnecte?.id || -1);
                 }
                 const withTenant = rows => (rows || []).map(r => Object.assign({}, r, { tenant_id: TENANT_ID }));
                 if (sauvegarde.inventaire.length) await dbCloud.from("inventaire").upsert(withTenant(sauvegarde.inventaire));
+                if (sauvegarde.produits_lots && sauvegarde.produits_lots.length) {
+                    try { await dbCloud.from("produits_lots").upsert(withTenant(sauvegarde.produits_lots)); } catch(_) {}
+                }
                 if (sauvegarde.utilisateurs && sauvegarde.utilisateurs.length) await dbCloud.from("utilisateurs").upsert(withTenant(sauvegarde.utilisateurs));
                 if (sauvegarde.historique_ventes.length) await dbCloud.from("historique_ventes").upsert(withTenant(sauvegarde.historique_ventes));
                 if (sauvegarde.mouvements_stock && sauvegarde.mouvements_stock.length) await dbCloud.from("mouvements_stock").upsert(withTenant(sauvegarde.mouvements_stock));
@@ -2901,9 +3104,12 @@
                 const puatot = nombre(p.stock) * nombre(p.pua || 0);
                 const pvutot = nombre(p.stock) * nombre(p.pvu || 0);
                 const pvevo = qteVendue * nombre(p.pvu || 0);
-                const estProchePeremption = verifierPeremptionProche(p.peremption);
+                const prochainePeremption = obtenirProchainePeremptionProduit(p);
+                const lotsActifsCount = obtenirLotsProduit(p.id, false).length;
+                const estProchePeremption = verifierPeremptionProche(prochainePeremption);
                 const styleNom = estProchePeremption ? "color:#e53e3e;font-weight:bold;" : "";
-                const affichageDate = p.peremption ? `<br><small style="color:#718096;">Exp: ${p.peremption.split("-").reverse().join("/")}</small>` : "";
+                const lotBadgeTxt = lotsActifsCount > 1 ? `${lotsActifsCount} lots · ` : "";
+                const affichageDate = prochainePeremption ? `<br><small style="color:${estProchePeremption ? '#dc2626' : '#718096'};">${lotBadgeTxt}Exp: ${formatDateFrCourt(prochainePeremption)}</small>` : (lotsActifsCount > 1 ? `<br><small style="color:#718096;">${lotsActifsCount} lots</small>` : "");
                 const statutInv = p.statut_inventaire || "NON_INSPECTE";
                 const badgeControle = statutInv === "CORRIGE"
                     ? "<span class='badge' style='background:#e0f2fe;color:#075985;'>Corrigé</span>"
@@ -3323,11 +3529,17 @@
             if (!produit) return;
             if (mode === "ast") {
                 selectedProductIdAst = id;
+                const lotsActifs = obtenirLotsProduit(produit.id, false);
+                const lotFefo = lotsActifs[0] || null;
+                const exp = obtenirProchainePeremptionProduit(produit);
+                const expProche = verifierPeremptionProche(exp);
+                const j = exp ? joursAvantPeremption(exp) : Infinity;
                 document.getElementById("ast-selected-area").style.display = "block";
                 document.getElementById("ast-selected-name").innerText = produit.nom;
-                if (verifierPeremptionProche(produit.peremption)) document.getElementById("ast-selected-name").style.color = "var(--danger)";
-                else document.getElementById("ast-selected-name").style.color = "var(--primary-dark)";
-                document.getElementById("stock-hint").innerText = "En stock : " + nombre(produit.stock) + " | P.V.U : " + nombre(produit.pvu) + " Fc" + (produit.peremption ? " | Perim. : " + produit.peremption.split("-").reverse().join("/") : "");
+                document.getElementById("ast-selected-name").style.color = expProche ? "var(--danger)" : "var(--primary-dark)";
+                const lotTxt = lotFefo ? ` · Lot FEFO : ${lotFefo.numero_lot} (${nombre(lotFefo.quantite_restante)} u.)` : "";
+                const expTxt = exp ? ` · ${j < 0 ? 'EXPIRÉ le ' : 'Péremption : '}${formatDateFrCourt(exp)}` : "";
+                document.getElementById("stock-hint").innerText = "En stock : " + nombre(produit.stock) + " · P.V.U : " + nombre(produit.pvu) + " Fc" + lotTxt + expTxt;
             } else if (mode === "adm") {
                 selectedProductIdAdm = id;
                 showAdminFocusCard(produit);
@@ -3335,19 +3547,133 @@
             }
         }
 
+        function renderFocusLotsPanel(produit) {
+            const listEl = document.getElementById("focus-lots-list");
+            const sumEl = document.getElementById("focus-lots-summary");
+            if (!listEl) return;
+            if (!lotsTableDisponible) {
+                if (sumEl) sumEl.textContent = "";
+                listEl.innerHTML = `<p class="section-hint" style="margin:0;">Activez la migration <b>20261203000200_multi_lots_fefo.sql</b> dans Supabase pour afficher et ventiler vos lots par date de péremption.</p>`;
+                return;
+            }
+            const lots = obtenirLotsProduit(produit.id, true);
+            const actifs = lots.filter(l => nombre(l.quantite_restante) > 0);
+            const totalLots = actifs.reduce((s, l) => s + nombre(l.quantite_restante), 0);
+            if (sumEl) sumEl.textContent = `${actifs.length} lot(s) actif(s) · ${totalLots} u.`;
+            if (!lots.length) {
+                listEl.innerHTML = `<p class="section-hint" style="margin:0;">Aucun lot enregistré pour cet article. Utilisez le formulaire ci-dessus pour ajouter un lot.</p>`;
+                return;
+            }
+            const fefoId = actifs[0] ? actifs[0].id : null;
+            listEl.innerHTML = lots.map(l => {
+                const qRest = nombre(l.quantite_restante);
+                const qInit = nombre(l.quantite_initiale);
+                const estFefo = fefoId !== null && String(l.id) === String(fefoId);
+                const j = l.date_peremption ? joursAvantPeremption(l.date_peremption) : Infinity;
+                const estExpire = qRest > 0 && j < 0;
+                const estProche = qRest > 0 && j >= 0 && j <= 90;
+                const cls = estExpire ? 'is-expired' : estProche ? 'is-soon' : estFefo ? 'is-fefo' : '';
+                const tagText = estExpire ? 'EXPIRÉ' : estFefo ? 'PROCHAIN FEFO' : qRest <= 0 ? 'ÉPUISÉ' : '';
+                const tagColor = estExpire ? 'var(--danger)' : estFefo ? 'var(--success)' : 'var(--text-muted)';
+                return `<div class="lot-row-card ${cls}" style="${qRest <= 0 ? 'opacity:.65;' : ''}">
+                    <div>
+                        <b class="mono">${escapeHtml(l.numero_lot || 'LOT')}</b>
+                        ${tagText ? ` &middot; <span style="font-size:.75rem;font-weight:700;color:${tagColor};">${tagText}</span>` : ''}
+                        <div class="row-card-meta tabular">
+                            Reste : <b>${qRest}</b> / ${qInit} u. &middot; Exp. : <b>${formatDateFrCourt(l.date_peremption)}</b> &middot; P.U.A : ${nombre(l.prix_achat_lot)} Fc
+                        </div>
+                    </div>
+                    <div class="lot-actions">
+                        <button type="button" class="btn-secondary btn-sm" onclick='ouvrirLotModal(${Number(l.id)}, "edit")'>Modifier</button>
+                        ${qRest > 1 ? `<button type="button" class="btn-secondary btn-sm" onclick='ouvrirLotModal(${Number(l.id)}, "split")'>Ventiler</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function ouvrirLotModal(lotId, mode = 'edit') {
+            const lot = (lotsProduits || []).find(l => Number(l.id) === Number(lotId));
+            if (!lot) { alert("Lot introuvable."); return; }
+            const prod = inventaire.find(p => Number(p.id) === Number(lot.produit_id));
+            document.getElementById("lot-modal-id").value = lot.id;
+            document.getElementById("lot-modal-mode").value = mode;
+            document.getElementById("lot-modal-title").innerText = mode === "split" ? "Ventiler une partie du lot" : "Modifier les détails du lot";
+            document.getElementById("lot-modal-context").innerHTML = mode === "split"
+                ? `<b>${escapeHtml(prod?.nom || "Produit")}</b> &middot; Isoler une quantité depuis <b>${escapeHtml(lot.numero_lot)}</b> (${nombre(lot.quantite_restante)} u. disponibles) sans modifier le stock total.`
+                : `<b>${escapeHtml(prod?.nom || "Produit")}</b> &middot; Lot actuel : <b>${escapeHtml(lot.numero_lot)}</b> (${nombre(lot.quantite_restante)} u. restantes)`;
+            document.getElementById("lot-modal-numero").value = mode === "split" ? "" : (lot.numero_lot || "");
+            document.getElementById("lot-modal-peremption").value = mode === "split" ? "" : (lot.date_peremption || "");
+            document.getElementById("lot-modal-pua").value = Number(lot.prix_achat_lot ?? prod?.pua ?? 0);
+            const splitWrap = document.getElementById("lot-modal-split-qty-wrap");
+            const qtyEl = document.getElementById("lot-modal-quantite");
+            if (splitWrap) splitWrap.style.display = mode === "split" ? "block" : "none";
+            if (qtyEl) { qtyEl.max = String(nombre(lot.quantite_restante)); qtyEl.value = mode === "split" ? String(Math.max(1, Math.floor(nombre(lot.quantite_restante) / 2))) : ""; }
+            document.getElementById("lot-edit-modal").style.display = "block";
+        }
+        function fermerLotModal() {
+            const m = document.getElementById("lot-edit-modal");
+            if (m) m.style.display = "none";
+        }
+        async function enregistrerLotModal() {
+            const lotId = Number(document.getElementById("lot-modal-id").value || 0);
+            const mode = document.getElementById("lot-modal-mode").value || "edit";
+            const numeroLot = document.getElementById("lot-modal-numero").value.trim();
+            const peremption = document.getElementById("lot-modal-peremption").value || null;
+            const pua = Number(document.getElementById("lot-modal-pua").value || 0);
+            if (!lotId) return;
+            if (pua < 0) { alert("Prix d'achat invalide."); return; }
+            try {
+                if (mode === "split") {
+                    const qte = nombre(document.getElementById("lot-modal-quantite").value);
+                    if (qte <= 0) { alert("Quantité à ventiler invalide."); return; }
+                    const { data, error } = await dbCloud.rpc("ventiler_lot_produit", {
+                        p_source_lot_id: lotId,
+                        p_numero_lot: numeroLot || null,
+                        p_date_peremption: peremption,
+                        p_quantite: qte,
+                        p_prix_achat: pua
+                    });
+                    if (error) throw error;
+                    if (!data || data.success !== true) throw new Error("Ventilation non confirmée.");
+                } else {
+                    const { data, error } = await dbCloud.rpc("modifier_lot_produit", {
+                        p_lot_id: lotId,
+                        p_numero_lot: numeroLot || null,
+                        p_date_peremption: peremption,
+                        p_prix_achat: pua
+                    });
+                    if (error) throw error;
+                    if (!data || data.success !== true) throw new Error("Modification du lot non confirmée.");
+                }
+                fermerLotModal();
+                await chargerDonnees();
+                const prod = inventaire.find(p => Number(p.id) === Number(selectedProductIdAdm));
+                if (prod) showAdminFocusCard(prod);
+                alert(mode === "split" ? "Lot ventilé avec succès." : "Lot mis à jour.");
+            } catch (e) {
+                alert("Erreur lot : " + (e.message || e));
+            }
+        }
+
         function showAdminFocusCard(produit) {
+            if (!produit) return;
             document.getElementById("adm-focus-card").style.display = "block";
             document.getElementById("focus-nom").innerText = produit.nom;
             document.getElementById("focus-stock").innerText = nombre(produit.stock);
             document.getElementById("focus-input-pua").value = produit.pua;
             document.getElementById("focus-input-pvu").value = produit.pvu;
             if (document.getElementById("focus-input-categorie")) document.getElementById("focus-input-categorie").value = produit.categorie || "Non classé";
-            document.getElementById("focus-input-peremption").value = produit.peremption || "";
+            const peremp = obtenirProchainePeremptionProduit(produit);
+            document.getElementById("focus-input-peremption").value = peremp || "";
             document.getElementById("focus-input-reapp").value = "";
+            if (document.getElementById("focus-reapp-lot")) document.getElementById("focus-reapp-lot").value = "";
+            if (document.getElementById("focus-reapp-peremption")) document.getElementById("focus-reapp-peremption").value = "";
+            if (document.getElementById("focus-reapp-pua")) document.getElementById("focus-reapp-pua").value = "";
             const badge = document.getElementById("focus-badge");
-            if (verifierPeremptionProche(produit.peremption)) { badge.innerText = "Peremption proche !"; badge.className = "badge alert"; document.getElementById("focus-nom").style.color = "var(--danger)"; }
+            if (verifierPeremptionProche(peremp)) { badge.innerText = "Peremption proche !"; badge.className = "badge alert"; document.getElementById("focus-nom").style.color = "var(--danger)"; }
             else if (stockEstCritique(produit.stock, produit.categorie)) { badge.innerText = "Reappro necessaire"; badge.className = "badge alert"; document.getElementById("focus-nom").style.color = "var(--primary-dark)"; }
             else { badge.innerText = "Stock Ok"; badge.className = "badge ok"; document.getElementById("focus-nom").style.color = "var(--primary-dark)"; }
+            renderFocusLotsPanel(produit);
         }
 
         function ajouterAuPanier() {
@@ -4075,6 +4401,14 @@
                         venteOffline.mouvements.push({ date:maintenant.toLocaleDateString("fr-FR")+" "+maintenant.toLocaleTimeString("fr-FR"), created_at:maintenant.toISOString(), assistant:utilisateurConnecte.nom, produit_id:Number(produit.id), produit:produit.nom, type:"VENTE", quantite:nombre(ligne.quantite), stock_avant:avant, stock_apres:apres, observation:"Vente "+numeroTicket, ticket:numeroTicket });
                         venteOffline.stocks.push({ id:produit.id, apres:apres });
                         produit.stock = apres;
+                        // Déduction FEFO locale optimiste pour cohérence hors-ligne
+                        let resteLot = Number(ligne.quantite);
+                        for (const lot of obtenirLotsProduit(produit.id, false)) {
+                            if (resteLot <= 0) break;
+                            const pris = Math.min(nombre(lot.quantite_restante), resteLot);
+                            lot.quantite_restante = Number((nombre(lot.quantite_restante) - pris).toFixed(2));
+                            resteLot -= pris;
+                        }
                     }
                     await enqueueOfflineOperation("VENTE", {ticket: venteOffline.ticket, lignes: venteOffline.lignes, paiements: venteOffline.ticket.paiements});
                     historiqueVentes = [...venteOffline.historique, ...(historiqueVentes || [])];
@@ -4290,36 +4624,235 @@
             }
         }
 
-        async function imprimerTicket(ticketId) {
+        let printPreviewContext = null;
+        let printPreviewFormat = "80mm";
+
+        function assurerStylePageImpression(fmt) {
+            let styleEl = document.getElementById("pharma-print-page-style");
+            if (!styleEl) {
+                styleEl = document.createElement("style");
+                styleEl.id = "pharma-print-page-style";
+                document.head.appendChild(styleEl);
+            }
+            if (fmt === "58mm") styleEl.textContent = "@media print{ @page{ size: 58mm auto; margin: 2mm; } }";
+            else if (fmt === "80mm") styleEl.textContent = "@media print{ @page{ size: 80mm auto; margin: 3mm; } }";
+            else styleEl.textContent = "@media print{ @page{ size: A4 portrait; margin: 12mm; } }";
+        }
+
+        function construireHtmlTicketImpression(ctx, fmt) {
+            const { ticket, lignes, infos, paiements } = ctx;
+            const cls = fmt === "58mm" ? "print-sheet-58mm" : fmt === "80mm" ? "print-sheet-80mm" : "print-sheet-a4";
+            const money = x => Number(x || 0).toLocaleString("fr-FR") + " Fc";
+            const headerLogo = infos.logo_url ? `<div class="p-center" style="margin-bottom:4px;"><img src="${escapeHtml(infos.logo_url)}" style="width:${fmt === 'a4' ? '72px' : '48px'};height:${fmt === 'a4' ? '72px' : '48px'};object-fit:contain;"></div>` : "";
+            const headerMeta = [
+                infos.adresse ? escapeHtml(infos.adresse) : "",
+                infos.telephone ? "Tél : " + escapeHtml(infos.telephone) : "",
+                infos.rccm ? "RCCM : " + escapeHtml(infos.rccm) : ""
+            ].filter(Boolean).join(fmt === "a4" ? " &middot; " : "<br>");
+
+            const lignesRows = (lignes || []).map(l => {
+                const ann = l.statut === "ANNULEE" ? " <b>(ANNULÉE)</b>" : "";
+                if (fmt === "a4") {
+                    return `<tr><td>${escapeHtml(l.nom || "")}${ann}</td><td class="p-right">${nombre(l.quantite)}</td><td class="p-right">${money(l.pvu)}</td><td class="p-right">${money(l.total)}</td></tr>`;
+                }
+                return `<tr><td>${nombre(l.quantite)}&times; ${escapeHtml(l.nom || "")}${ann}</td><td class="p-right">${money(l.total)}</td></tr>`;
+            }).join("");
+
+            const paySummary = (paiements && paiements.length)
+                ? paiements.map(p => `${escapeHtml(String(p.mode || "ESPECES").replace("_", " "))} : ${money(p.montant)}`).join(fmt === "a4" ? " &middot; " : "<br>")
+                : escapeHtml(String(ticket.mode_paiement || "ESPECES").replace("_", " "));
+
+            const statutLine = ticket.statut === "ANNULEE" ? `<div class="p-center" style="font-weight:700;color:#b91c1c;margin:4px 0;">TICKET ANNULÉ</div>` : "";
+
+            return `<div class="print-paper ${cls}">
+                ${headerLogo}
+                <h2 class="p-center">${escapeHtml(infos.nom || "Sekas pharma")}</h2>
+                ${headerMeta ? `<div class="p-center p-muted">${headerMeta}</div>` : ""}
+                <hr class="p-hr">
+                <div><b>Ticket :</b> ${escapeHtml(String(ticket.id))}</div>
+                <div><b>Date :</b> ${escapeHtml(ticket.date || "")} ${escapeHtml(ticket.heure || "")}</div>
+                <div><b>Vendeur :</b> ${escapeHtml(ticket.assistant || "—")}</div>
+                ${statutLine}
+                <hr class="p-hr">
+                <table class="p-table">
+                    <thead><tr><th>Article</th>${fmt === "a4" ? '<th class="p-right">Qté</th><th class="p-right">P.V.U</th>' : ''}<th class="p-right">Montant</th></tr></thead>
+                    <tbody>${lignesRows || '<tr><td colspan="4" class="p-center p-muted">Aucune ligne</td></tr>'}</tbody>
+                </table>
+                <hr class="p-hr">
+                <div class="p-total-row"><span>TOTAL</span><span>${money(ticket.montant_total)}</span></div>
+                <div class="p-muted" style="margin-top:4px;"><b>Règlement :</b> ${paySummary}</div>
+                ${Number(ticket.montant_credit || 0) > 0 ? `<div class="p-muted"><b>Reste à crédit :</b> ${money(ticket.montant_credit)}</div>` : ""}
+                <hr class="p-hr">
+                <div class="p-center">Merci de votre confiance</div>
+                ${infos.slogan ? `<div class="p-center p-muted" style="font-style:italic;margin-top:2px;">${escapeHtml(infos.slogan)}</div>` : ""}
+            </div>`;
+        }
+
+        function construireHtmlRapportImpression(ctx, fmt) {
+            const { dateRapport, data, infos } = ctx;
+            const v = data.ventes || {}, c = data.tresorerie || {}, p = data.paiements || {}, mouvements = data.mouvements || [];
+            const cls = fmt === "58mm" ? "print-sheet-58mm" : fmt === "80mm" ? "print-sheet-80mm" : "print-sheet-a4";
+            const money = x => Number(x || 0).toLocaleString("fr-FR") + " Fc";
+            const dateLib = new Date(dateRapport + "T00:00:00").toLocaleDateString("fr-FR");
+
+            if (fmt === "58mm" || fmt === "80mm") {
+                return `<div class="print-paper ${cls}">
+                    <h2 class="p-center">${escapeHtml(infos.nom || "PharmaSys")}</h2>
+                    <div class="p-center p-muted">CLÔTURE JOURNALIÈRE &middot; ${escapeHtml(dateLib)}</div>
+                    <hr class="p-hr">
+                    <div class="p-kpi-grid">
+                        <div class="p-kpi-box"><span>Tickets valides</span><b>${Number(v.tickets || 0)}</b></div>
+                        <div class="p-kpi-box"><span>Tickets annulés</span><b>${Number(v.tickets_annules || 0)}</b></div>
+                        <div class="p-kpi-box"><span>CA brut</span><b>${money(v.ca_brut)}</b></div>
+                        <div class="p-kpi-box"><span>Annulations</span><b>-${money(v.annulations)}</b></div>
+                        <div class="p-kpi-box"><span>CA net</span><b>${money(v.ca_net)}</b></div>
+                        <div class="p-kpi-box"><span>Bénéfice net</span><b>${money(v.benefice_net)}</b></div>
+                    </div>
+                    <hr class="p-hr">
+                    <div><b>TRÉSORERIE</b></div>
+                    <div class="p-kpi-grid">
+                        <div class="p-kpi-box"><span>Ouverture</span><b>${money(c.solde_ouverture)}</b></div>
+                        <div class="p-kpi-box"><span>Entrées</span><b>+${money(c.entrees)}</b></div>
+                        <div class="p-kpi-box"><span>Remboursements</span><b>-${money(c.remboursements)}</b></div>
+                        <div class="p-kpi-box"><span>Dépenses</span><b>-${money(c.depenses)}</b></div>
+                        <div class="p-kpi-box"><span>Solde clôture</span><b>${money(c.solde_cloture)}</b></div>
+                    </div>
+                    <hr class="p-hr">
+                    <div><b>PAIEMENTS</b></div>
+                    <table class="p-table"><tbody>
+                        ${Object.entries(p).map(([k, val]) => `<tr><td>${escapeHtml(k.replace("_", " "))}</td><td class="p-right">${money(val)}</td></tr>`).join("")}
+                    </tbody></table>
+                    <hr class="p-hr">
+                    <div class="p-center p-muted">Édité le ${new Date().toLocaleString("fr-FR")}</div>
+                </div>`;
+            }
+
+            return `<div class="print-paper print-sheet-a4">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #0f766e;padding-bottom:10px;margin-bottom:14px;">
+                    <div>
+                        <h2>${escapeHtml(infos.nom || "PharmaSys")}</h2>
+                        <div class="p-muted">${[infos.adresse, infos.telephone, infos.rccm].filter(Boolean).map(escapeHtml).join(" &middot; ")}</div>
+                    </div>
+                    <div class="p-right">
+                        <h3 style="color:#0f766e;">Rapport journalier — ${escapeHtml(dateLib)}</h3>
+                        <div class="p-muted">Généré le ${new Date().toLocaleString("fr-FR")}</div>
+                    </div>
+                </div>
+                <h3>Synthèse des ventes</h3>
+                <div class="p-kpi-grid">
+                    <div class="p-kpi-box"><div class="p-muted">CA brut</div><b>${money(v.ca_brut)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Annulations</div><b style="color:#b91c1c;">-${money(v.annulations)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">CA net</div><b>${money(v.ca_net)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Bénéfice net</div><b style="color:#15803d;">${money(v.benefice_net)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Tickets validés</div><b>${Number(v.tickets || 0)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Tickets annulés</div><b>${Number(v.tickets_annules || 0)}</b></div>
+                </div>
+                <h3 style="margin-top:14px;">Trésorerie &amp; Caisse</h3>
+                <div class="p-kpi-grid">
+                    <div class="p-kpi-box"><div class="p-muted">Ouverture</div><b>${money(c.solde_ouverture)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Entrées</div><b style="color:#15803d;">+${money(c.entrees)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Sorties</div><b style="color:#b91c1c;">-${money(c.sorties)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Remboursements</div><b style="color:#b91c1c;">-${money(c.remboursements)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Dépenses</div><b style="color:#b91c1c;">-${money(c.depenses)}</b></div>
+                    <div class="p-kpi-box"><div class="p-muted">Solde clôture</div><b>${money(c.solde_cloture)}</b></div>
+                </div>
+                <h3 style="margin-top:14px;">Répartition des paiements</h3>
+                <table class="p-table"><thead><tr><th>Mode</th><th class="p-right">Montant</th></tr></thead><tbody>
+                    ${Object.entries(p).map(([k, val]) => `<tr><td>${escapeHtml(k.replace("_", " "))}</td><td class="p-right">${money(val)}</td></tr>`).join("")}
+                </tbody></table>
+                <h3 style="margin-top:14px;">Mouvements de caisse</h3>
+                <table class="p-table"><thead><tr><th>Heure</th><th>Nature</th><th>Mode</th><th class="p-right">Montant</th><th>Motif</th><th>Agent</th></tr></thead><tbody>
+                    ${mouvements.length ? mouvements.map(m => `<tr><td>${new Date(m.created_at).toLocaleTimeString("fr-FR")}</td><td>${escapeHtml(m.nature || "")}</td><td>${escapeHtml(m.mode || "")}</td><td class="p-right" style="color:${m.type === 'ENTREE' ? '#15803d' : '#b91c1c'};font-weight:700;">${m.type === 'ENTREE' ? '+' : '-'}${money(m.montant)}</td><td>${escapeHtml(m.motif || "")}</td><td>${escapeHtml(m.assistant || "")}</td></tr>`).join("") : '<tr><td colspan="6" class="p-center p-muted">Aucun mouvement sur cette journée.</td></tr>'}
+                </tbody></table>
+            </div>`;
+        }
+
+        function rendreApercuImpression() {
+            if (!printPreviewContext) return;
+            const stage = document.getElementById("print-preview-stage");
+            const root = document.getElementById("pharma-print-root");
+            const html = printPreviewContext.kind === "ticket"
+                ? construireHtmlTicketImpression(printPreviewContext, printPreviewFormat)
+                : construireHtmlRapportImpression(printPreviewContext, printPreviewFormat);
+            if (stage) stage.innerHTML = html;
+            if (root) root.innerHTML = html;
+            assurerStylePageImpression(printPreviewFormat);
+            document.querySelectorAll("#print-preview-modal .print-format-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.getAttribute("data-print-format") === printPreviewFormat);
+            });
+        }
+
+        function ouvrirApercuImpression(ctx, defaultFormat = "80mm") {
+            printPreviewContext = ctx;
+            printPreviewFormat = ["58mm", "80mm", "a4"].includes(defaultFormat) ? defaultFormat : "80mm";
+            const titleEl = document.getElementById("print-preview-title");
+            const subEl = document.getElementById("print-preview-subtitle");
+            if (titleEl) titleEl.textContent = ctx.title || "Aperçu d'impression";
+            if (subEl) subEl.textContent = printPreviewFormat === "a4"
+                ? "Format A4 prêt — utilisez « Enregistrer au format PDF » dans le dialogue d'impression"
+                : "Format thermique 58/80 mm ou PDF A4 sans blocage de fenêtre";
+            rendreApercuImpression();
+            const modal = document.getElementById("print-preview-modal");
+            if (modal) modal.style.display = "block";
+        }
+
+        function changerFormatImpression(fmt) {
+            printPreviewFormat = ["58mm", "80mm", "a4"].includes(fmt) ? fmt : "80mm";
+            rendreApercuImpression();
+        }
+
+        function lancerImpressionIntegree() {
+            if (!printPreviewContext) return;
+            rendreApercuImpression();
+            setTimeout(() => { window.print(); }, 60);
+        }
+
+        function telechargerImpressionHTML() {
+            if (!printPreviewContext) return;
+            const root = document.getElementById("pharma-print-root");
+            const bodyHtml = root ? root.innerHTML : "";
+            const pageCss = printPreviewFormat === "58mm" ? "@page{size:58mm auto;margin:2mm}" : printPreviewFormat === "80mm" ? "@page{size:80mm auto;margin:3mm}" : "@page{size:A4 portrait;margin:12mm}";
+            const docHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>${escapeHtml(printPreviewContext.title || "Document PharmaSys")}</title><style>${pageCss}body{margin:0;padding:12px;background:#fff;color:#0f172a;font-family:Arial,sans-serif}.print-paper{margin:0 auto}.print-sheet-58mm{width:54mm;font-family:monospace;font-size:10.5px}.print-sheet-80mm{width:74mm;font-family:monospace;font-size:12px}.print-sheet-a4{max-width:760px;font-size:13px}.p-center{text-align:center}.p-right{text-align:right}.p-muted{color:#475569;font-size:.88em}.p-hr{border:0;border-top:1px dashed #64748b;margin:8px 0}.p-table{width:100%;border-collapse:collapse}.p-table th,.p-table td{padding:4px 6px;border-bottom:1px dotted #cbd5e1}.p-total-row{display:flex;justify-content:space-between;font-weight:700;font-size:1.15em}.p-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.p-kpi-box{border:1px solid #cbd5e1;border-radius:6px;padding:8px}</style></head><body>${bodyHtml}</body></html>`;
+            const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const fname = (printPreviewContext.filename || "pharmasys-document") + "-" + printPreviewFormat + ".html";
+            a.href = url; a.download = fname;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        }
+
+        function fermerApercuImpression() {
+            const modal = document.getElementById("print-preview-modal");
+            if (modal) modal.style.display = "none";
+        }
+
+        async function imprimerTicket(ticketId, defaultFormat = "80mm") {
             try {
                 const { data: ticket, error } = await dbCloud.from("tickets").select("*").eq("id", ticketId).single();
                 if (error || !ticket) { alert("Ticket introuvable."); return; }
                 const { data: lignes, error: errL } = await dbCloud.from("ticket_lignes").select("*").eq("ticket_id", ticketId);
                 if (errL) { alert("Lignes introuvables."); return; }
+                let paiements = [];
+                try {
+                    const { data: pays } = await dbCloud.from("paiements").select("mode,montant,nature").eq("ticket_id", ticketId).eq("nature", "ENCAISSEMENT");
+                    paiements = pays || [];
+                } catch (_) {}
                 const infos = await obtenirInfosPharmacie();
-                let html = "<html><head><title>Ticket " + escapeHtml(String(ticketId)) + "</title><style>body{font-family:monospace;font-size:12px;width:280px;margin:0 auto;padding:10px;}h2{text-align:center;margin:5px 0;}hr{border:none;border-top:1px dashed #999;margin:8px 0;}table{width:100%;border-collapse:collapse;}td{padding:2px 0;}.right{text-align:right;}.center{text-align:center;}</style></head><body>";
-                if (infos.logo_url) html += `<div class="center"><img src="${escapeHtml(infos.logo_url)}" style="width:80px;height:80px;object-fit:contain;"></div>`;
-                html += "<h2>" + escapeHtml(infos.nom || "Pharmacie") + "</h2>";
-                if (infos.adresse) html += `<div class="center">${escapeHtml(infos.adresse)}</div>`;
-                if (infos.telephone) html += `<div class="center">Tél: ${escapeHtml(infos.telephone)}</div>`;
-                html += "<hr><div>Ticket: " + escapeHtml(String(ticketId)) + "</div><div>Date: " + escapeHtml(ticket.date || "") + " " + escapeHtml(ticket.heure || "") + "</div><div>Vendeur: " + escapeHtml(ticket.assistant || "—") + "</div><hr><table>";
-                (lignes||[]).forEach(l => {
-                    const ann = l.statut === "ANNULEE" ? " (ANNULÉE)" : "";
-                    html += `<tr><td>${nombre(l.quantite)}x ${escapeHtml(l.nom || "")}${ann}</td><td class="right">${nombre(l.total)} Fc</td></tr>`;
-                });
-                html += `</table><hr><div style="font-size:16px;font-weight:bold;">TOTAL: ${nombre(ticket.montant_total)} Fc</div><hr>`;
-                html += "<div class='center'>Merci de votre confiance</div>";
-                if (infos.slogan) html += `<div class="center" style="font-style:italic;">${escapeHtml(infos.slogan)}</div>`;
-                html += "</body></html>";
-                const w = window.open("", "_blank");
-                if (!w) { alert("La fenêtre d'impression a été bloquée par le navigateur. Autorisez les fenêtres contextuelles pour imprimer ou enregistrer en PDF."); return; }
-                w.document.write(html); w.document.close(); w.focus(); setTimeout(() => w.print(), 200);
+                ouvrirApercuImpression({
+                    kind: "ticket",
+                    title: "Ticket " + ticketId,
+                    filename: "ticket-" + String(ticketId).replace(/[^a-zA-Z0-9_-]/g, "_"),
+                    ticket,
+                    lignes: lignes || [],
+                    paiements,
+                    infos
+                }, defaultFormat);
             } catch (e) { console.error(e); alert("Erreur impression : " + e.message); }
         }
 
         async function exporterTicketPDF() {
             if (!ticketActuel) return;
-            await imprimerTicket(ticketActuel.id);
+            await imprimerTicket(ticketActuel.id, "a4");
         }
 
         async function partagerTicket() {
@@ -4558,13 +5091,34 @@
             const pvu = nombre(document.getElementById("new-pvu").value);
             const stock = nombre(document.getElementById("new-stock").value);
             const categorie = document.getElementById("new-categorie").value.trim() || "Non classé";
+            const numeroLot = (document.getElementById("new-lot")?.value || "").trim() || "LOT-INITIAL";
+            const peremption = document.getElementById("new-peremption")?.value || null;
             if (!nom) { alert("Veuillez saisir un nom."); return; }
-            const { error } = await dbCloud.from("inventaire").insert([{ nom:nom, pua:pua, pvu:pvu, stock:stock, categorie:categorie, actif:true, tenant_id:TENANT_ID }]);
+            const { data: created, error } = await dbCloud.from("inventaire")
+                .insert([{ nom:nom, pua:pua, pvu:pvu, stock:stock, peremption:peremption, categorie:categorie, actif:true, tenant_id:TENANT_ID }])
+                .select()
+                .single();
             if (error) { alert("Erreur : " + error.message); return; }
+            if (created && stock > 0 && lotsTableDisponible) {
+                try {
+                    await dbCloud.from("produits_lots").insert([{
+                        tenant_id: TENANT_ID,
+                        produit_id: created.id,
+                        numero_lot: numeroLot,
+                        date_peremption: peremption,
+                        quantite_initiale: stock,
+                        quantite_restante: stock,
+                        prix_achat_lot: Math.max(0, pua),
+                        observation: "Création du produit"
+                    }]);
+                } catch (eLot) { console.warn("Lot initial non enregistré :", eLot.message || eLot); }
+            }
             document.getElementById("new-nom").value = "";
             document.getElementById("new-pua").value = "0";
             document.getElementById("new-pvu").value = "0";
             document.getElementById("new-stock").value = "0"; document.getElementById("new-categorie").value = "";
+            if (document.getElementById("new-lot")) document.getElementById("new-lot").value = "";
+            if (document.getElementById("new-peremption")) document.getElementById("new-peremption").value = "";
             await chargerDonnees();
             alert("Medicament ajoute.");
         }
@@ -4578,7 +5132,24 @@
             const categorie = document.getElementById("focus-input-categorie")?.value.trim() || "Non classé";
             const { error } = await dbCloud.from("inventaire").update({ nom:nom, pua:pua, pvu:pvu, peremption:peremption, categorie:categorie }).eq("id", selectedProductIdAdm);
             if (error) { alert("Erreur : " + error.message); return; }
+            if (lotsTableDisponible) {
+                const lotsActifs = obtenirLotsProduit(selectedProductIdAdm, false);
+                if (lotsActifs.length === 1) {
+                    const lotUnique = lotsActifs[0];
+                    if ((lotUnique.date_peremption || null) !== peremption) {
+                        try {
+                            await dbCloud.rpc("modifier_lot_produit", {
+                                p_lot_id: lotUnique.id,
+                                p_numero_lot: lotUnique.numero_lot || "LOT-INITIAL",
+                                p_date_peremption: peremption,
+                                p_prix_achat_lot: lotUnique.prix_achat_lot !== null && lotUnique.prix_achat_lot !== undefined ? nombre(lotUnique.prix_achat_lot) : pua
+                            });
+                        } catch (eSync) { console.warn("Sync lot unique :", eSync); }
+                    }
+                }
+            }
             await chargerDonnees();
+            showAdminFocusCard(inventaire.find(p => p.id == selectedProductIdAdm));
             alert("Caracteristiques enregistrees.");
         }
 
@@ -4588,15 +5159,51 @@
             if (qte <= 0) { alert("Quantite invalide."); return; }
             const produit = inventaire.find(p => p.id == selectedProductIdAdm);
             if (!produit) return;
-            const payload={p_produit_id:produit.id,p_quantite:qte,p_observation:"Reapprovisionnement",p_assistant:utilisateurConnecte?utilisateurConnecte.nom:"Système"};
-            if(!reseauDisponible()){produit.stock=nombre(produit.stock)+qte;await enqueueOfflineOperation("REAPPRO",payload);document.getElementById("focus-input-reapp").value="";showAdminFocusCard(produit);alert("Réapprovisionnement enregistré hors-ligne. Il sera synchronisé automatiquement.");return;}
-            const { data, error } = await dbCloud.rpc("reapprovisionner_stock", payload);
+            const numeroLot = (document.getElementById("focus-reapp-lot")?.value || "").trim() || null;
+            const perempLot = document.getElementById("focus-reapp-peremption")?.value || null;
+            const rawPuaLot = document.getElementById("focus-reapp-pua")?.value;
+            const puaLot = (rawPuaLot !== undefined && String(rawPuaLot).trim() !== "") ? nombre(rawPuaLot) : null;
+            if (puaLot !== null && puaLot < 0) { alert("Prix d'achat du lot invalide."); return; }
+
+            const payload = {
+                p_produit_id: produit.id,
+                p_quantite: qte,
+                p_observation: "Reapprovisionnement",
+                p_assistant: utilisateurConnecte ? utilisateurConnecte.nom : "Système",
+                p_numero_lot: numeroLot,
+                p_date_peremption: perempLot,
+                p_prix_achat: puaLot
+            };
+            const clearReappInputs = () => {
+                document.getElementById("focus-input-reapp").value = "";
+                if (document.getElementById("focus-reapp-lot")) document.getElementById("focus-reapp-lot").value = "";
+                if (document.getElementById("focus-reapp-peremption")) document.getElementById("focus-reapp-peremption").value = "";
+                if (document.getElementById("focus-reapp-pua")) document.getElementById("focus-reapp-pua").value = "";
+            };
+            if(!reseauDisponible()){
+                produit.stock = nombre(produit.stock) + qte;
+                await enqueueOfflineOperation("REAPPRO", payload);
+                clearReappInputs();
+                showAdminFocusCard(produit);
+                alert("Réapprovisionnement enregistré hors-ligne. Il sera synchronisé automatiquement.");
+                return;
+            }
+            let { data, error } = await dbCloud.rpc("reapprovisionner_stock", payload);
+            if (error && (error.code === "PGRST202" || /could not find the function|reapprovisionner_stock/i.test(String(error.message || "")))) {
+                const legacyPayload = {
+                    p_produit_id: produit.id,
+                    p_quantite: qte,
+                    p_observation: payload.p_observation + (numeroLot ? " · Lot " + numeroLot : ""),
+                    p_assistant: payload.p_assistant
+                };
+                ({ data, error } = await dbCloud.rpc("reapprovisionner_stock", legacyPayload));
+            }
             if (error) { alert("Erreur réapprovisionnement : " + error.message); return; }
             if (!data || data.success !== true) { alert("Réapprovisionnement non confirmé."); return; }
-            document.getElementById("focus-input-reapp").value = "";
+            clearReappInputs();
             await chargerDonnees();
             showAdminFocusCard(inventaire.find(p => p.id == selectedProductIdAdm));
-            alert("Stock approvisionne de " + qte + " unites.");
+            alert("Stock approvisionne de " + qte + " unites" + (data.numero_lot ? " (Lot : " + data.numero_lot + ")" : "") + ".");
         }
 
         function switchScreen(screen) {
@@ -4840,15 +5447,19 @@
                 return data;
             }catch(e){console.error(e);const el=document.getElementById('rapport-journalier-preview');if(el)el.innerHTML=`<span style="color:#b91c1c;">Erreur : ${escapeHtml(e.message)}</span>`;throw e;}
         }
-        async function imprimerRapportJournalier(){
+        async function imprimerRapportJournalier(defaultFormat = "a4"){
             try{
-                const data=rapportJournalierCache||await chargerRapportJournalier();
-                const dateRapport=document.getElementById('rapport-journalier-date')?.value||data.date||dateLocaleISO(new Date());
-                const v=data.ventes||{}, c=data.tresorerie||{}, p=data.paiements||{}, mouvements=data.mouvements||[];
-                const w=window.open('','_blank'); if(!w)throw new Error('La fenêtre d’impression a été bloquée par le navigateur.');
-                const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
-                w.document.write(`<html><head><title>Rapport journalier ${escapeHtml(dateRapport)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#172033}h1{margin-bottom:4px}h2{margin-top:24px;border-bottom:1px solid #ddd;padding-bottom:6px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.box{border:1px solid #ddd;border-radius:8px;padding:10px}.value{font-size:18px;font-weight:800;margin-top:4px}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #ddd;padding:7px;text-align:left}th{background:#f3f4f6}.negative{color:#b91c1c}.positive{color:#15803d}@media print{button{display:none}}</style></head><body><h1>Rapport journalier — ${new Date(dateRapport+'T00:00:00').toLocaleDateString('fr-FR')}</h1><div>PharmaSys · généré le ${new Date().toLocaleString('fr-FR')}</div><h2>Ventes</h2><div class='grid'><div class='box'>CA brut<div class='value'>${money(v.ca_brut)}</div></div><div class='box'>Annulations<div class='value negative'>-${money(v.annulations)}</div></div><div class='box'>CA net<div class='value'>${money(v.ca_net)}</div></div><div class='box'>Bénéfice net<div class='value'>${money(v.benefice_net)}</div></div><div class='box'>Tickets validés<div class='value'>${Number(v.tickets||0)}</div></div><div class='box'>Tickets annulés<div class='value'>${Number(v.tickets_annules||0)}</div></div></div><h2>Trésorerie</h2><div class='grid'><div class='box'>Ouverture<div class='value'>${money(c.solde_ouverture)}</div></div><div class='box'>Entrées<div class='value positive'>+${money(c.entrees)}</div></div><div class='box'>Sorties<div class='value negative'>-${money(c.sorties)}</div></div><div class='box'>Remboursements<div class='value negative'>-${money(c.remboursements)}</div></div><div class='box'>Dépenses<div class='value negative'>-${money(c.depenses)}</div></div><div class='box'>Solde clôture<div class='value'>${money(c.solde_cloture)}</div></div></div><h2>Paiements</h2><table><tr><th>Mode</th><th>Montant</th></tr>${Object.entries(p).map(([k,val])=>`<tr><td>${escapeHtml(k.replace('_',' '))}</td><td>${money(val)}</td></tr>`).join('')}</table><h2>Mouvements caisse</h2><table><tr><th>Heure</th><th>Nature</th><th>Mode</th><th>Montant</th><th>Motif</th><th>Utilisateur</th></tr>${mouvements.map(m=>`<tr><td>${new Date(m.created_at).toLocaleTimeString('fr-FR')}</td><td>${escapeHtml(m.nature||'')}</td><td>${escapeHtml(m.mode||'')}</td><td class='${m.type==='ENTREE'?'positive':'negative'}'>${m.type==='ENTREE'?'+':'-'}${money(m.montant)}</td><td>${escapeHtml(m.motif||'')}</td><td>${escapeHtml(m.assistant||'')}</td></tr>`).join('')}</table></body></html>`);
-                w.document.close(); w.focus(); setTimeout(()=>w.print(),250);
+                const data = rapportJournalierCache || await chargerRapportJournalier();
+                const dateRapport = document.getElementById('rapport-journalier-date')?.value || data.date || dateLocaleISO(new Date());
+                const infos = await obtenirInfosPharmacie();
+                ouvrirApercuImpression({
+                    kind: "rapport",
+                    title: "Rapport journalier " + formatDateFrCourt(dateRapport),
+                    filename: "rapport-" + dateRapport,
+                    dateRapport,
+                    data,
+                    infos
+                }, defaultFormat);
             }catch(e){console.error(e);alert('Impossible de générer le rapport journalier : '+e.message);}
         }
 
