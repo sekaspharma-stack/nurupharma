@@ -51,14 +51,16 @@ BEGIN
   WITH rows AS (
     SELECT ms.id,
            ms.created_at,
-           ms.assistant_id,
-           ms.assistant,
+           COALESCE(ms.assistant_id, t.assistant_id) AS assistant_id,
+           COALESCE(NULLIF(btrim(ms.assistant), ''), NULLIF(btrim(t.assistant), ''), 'Système') AS assistant,
            ms.produit_id,
            ms.produit,
            ms.quantite,
            ms.stock_avant,
            ms.stock_apres,
            ms.ticket,
+           t.heure AS ticket_heure,
+           COALESCE(t.statut, '') AS ticket_statut,
            ci.id AS controle_id,
            ci.stock_physique,
            ci.ecart,
@@ -67,17 +69,29 @@ BEGIN
            ci.controleur_nom,
            ci.date_controle
     FROM public.mouvements_stock ms
+    LEFT JOIN public.tickets t
+      ON t.tenant_id = ms.tenant_id AND t.id = ms.ticket
     LEFT JOIN public.controles_inventaire ci
       ON ci.tenant_id = ms.tenant_id AND ci.mouvement_id = ms.id
     WHERE ms.tenant_id = v_tenant
       AND ms.type = 'VENTE'
-      AND ms.created_at >= p_date::timestamptz
-      AND ms.created_at < (p_date + 1)::timestamptz
+      AND (
+        (t.id IS NOT NULL AND t.date = p_date)
+        OR (
+          t.id IS NULL
+          AND ms.created_at >= p_date::timestamptz
+          AND ms.created_at < (p_date + 1)::timestamptz
+        )
+      )
       AND (
         v_is_manager
         OR (
-          COALESCE(ms.assistant_id, -1) <> COALESCE(v_uid, -2)
-          AND lower(btrim(COALESCE(ms.assistant, ''))) <> lower(btrim(COALESCE(v_uname, '')))
+          COALESCE(ms.assistant_id, t.assistant_id, -1) <> COALESCE(v_uid, -2)
+          AND (
+            NULLIF(lower(btrim(COALESCE(v_uname, ''))), '') IS NULL
+            OR NULLIF(lower(btrim(COALESCE(ms.assistant, t.assistant, ''))), '') IS NULL
+            OR lower(btrim(COALESCE(ms.assistant, t.assistant, ''))) <> lower(btrim(v_uname))
+          )
         )
       )
   )
@@ -92,7 +106,7 @@ BEGIN
       WHERE t.tenant_id = v_tenant AND t.date = p_date AND t.statut = 'VALIDE'
     ), 0) ELSE NULL END,
     'assistants_count', COALESCE((SELECT COUNT(DISTINCT COALESCE(assistant_id::text, assistant)) FROM rows), 0),
-    'movements', COALESCE((SELECT jsonb_agg(to_jsonb(rows) ORDER BY created_at, id) FROM rows), '[]'::jsonb)
+    'movements', COALESCE((SELECT jsonb_agg(to_jsonb(rows) ORDER BY created_at DESC, id DESC) FROM rows), '[]'::jsonb)
   ) INTO v_result;
 
   RETURN v_result;
@@ -157,10 +171,17 @@ BEGIN
   END IF;
   v_controleur_nom := COALESCE(NULLIF(btrim(v_controleur_nom), ''), 'Système');
 
-  SELECT ms.assistant_id, ms.assistant, ms.produit_id, ms.produit,
-         ms.stock_apres, ms.quantite, ms.created_at::date
+  SELECT COALESCE(ms.assistant_id, t.assistant_id),
+         COALESCE(NULLIF(btrim(ms.assistant), ''), NULLIF(btrim(t.assistant), ''), 'Système'),
+         ms.produit_id,
+         ms.produit,
+         ms.stock_apres,
+         ms.quantite,
+         COALESCE(t.date, ms.created_at::date)
   INTO v_assistant_id, v_assistant, v_produit_id, v_produit, v_stock, v_qty, v_date
   FROM public.mouvements_stock ms
+  LEFT JOIN public.tickets t
+    ON t.tenant_id = ms.tenant_id AND t.id = ms.ticket
   WHERE ms.id = p_mouvement_id AND ms.tenant_id = v_tenant AND ms.type = 'VENTE';
 
   IF NOT FOUND OR v_produit_id IS NULL THEN
@@ -170,7 +191,10 @@ BEGIN
   -- Verrou anti auto-pointage pour les assistants
   IF NOT v_is_manager THEN
     IF COALESCE(v_assistant_id, -1) = COALESCE(v_uid, -2)
-       OR lower(btrim(COALESCE(v_assistant, ''))) = lower(btrim(v_controleur_nom)) THEN
+       OR (
+         NULLIF(lower(btrim(COALESCE(v_controleur_nom, ''))), '') IS NOT NULL
+         AND lower(btrim(COALESCE(v_assistant, ''))) = lower(btrim(v_controleur_nom))
+       ) THEN
       RAISE EXCEPTION 'Auto-pointage interdit : vous ne pouvez pointer que les ventes d''un collègue';
     END IF;
   END IF;

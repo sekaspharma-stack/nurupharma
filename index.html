@@ -872,25 +872,34 @@
                         <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                         Pointage des ventes (Relève collègues)
                     </span>
+                    <span id="ast-pointage-live-badge" class="badge ok" style="font-size:.72rem;">Direct &middot; 10s</span>
                 </div>
-                <p class="section-hint" style="margin-top:-4px;">Contrôle croisé d'équipe : seules les ventes de vos collègues apparaissent ici. Vos propres ventes, le suivi global et l'historique détaillé restent réservés à l'administration.</p>
-                <div class="toolbar-row" style="align-items:end;margin-top:10px;">
+                <p class="section-hint" style="margin-top:-4px;">Contrôle croisé d'équipe en direct : dès qu'un collègue valide une vente, elle s'affiche ici selon l'heure d'exécution. Vos propres ventes, le suivi global et l'historique détaillé restent réservés à l'administration.</p>
+                <div class="toolbar-row" style="align-items:end;margin-top:10px;gap:8px;flex-wrap:wrap;">
                     <div style="min-width:170px;flex:1;">
                         <label class="field-label" for="ast-pointage-date">Journée des collègues à pointer</label>
-                        <input type="date" id="ast-pointage-date" style="margin:0;">
+                        <input type="date" id="ast-pointage-date" onchange="chargerPointageAssistant()" style="margin:0;">
                     </div>
-                    <button type="button" onclick="chargerPointageAssistant()" style="background:var(--accent-blue);">Charger</button>
+                    <button type="button" class="btn-secondary btn-sm" onclick="definirDatePointageAssistant(0)">Aujourd'hui</button>
+                    <button type="button" class="btn-secondary btn-sm" onclick="definirDatePointageAssistant(-1)">Hier</button>
+                    <button type="button" onclick="chargerPointageAssistant()" style="background:var(--accent-blue);">Actualiser</button>
                 </div>
-                <div id="ast-pointage-summary" style="margin-top:12px;">Choisissez une date pour pointer les ventes de vos collègues.</div>
+                <div id="ast-pointage-summary" style="margin-top:12px;">Chargement des ventes des collègues...</div>
             </div>
             <div class="card">
-                <div class="card-title">Collègues concernés</div>
-                <div id="ast-pointage-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:220px;">Choisissez une date.</div>
+                <div class="card-title">Collègues concernés (filtrer en 1 clic)</div>
+                <div id="ast-pointage-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:220px;">Chargement...</div>
             </div>
             <div class="card">
-                <div class="card-title">Vérification physique du stock</div>
-                <p class="section-hint">Comptez le stock réel restant en rayon et cliquez sur <b>Pointer</b>. Toute différence sera signalée à l'administrateur sans modifier le stock système directement.</p>
-                <div id="ast-pointage-list" style="font-size:.88rem;color:var(--text-muted);">Choisissez une date.</div>
+                <div class="card-title">
+                    <span>Vérification physique du stock</span>
+                    <button type="button" id="ast-pointage-sort-btn" class="btn-secondary btn-sm" onclick="basculerTriPointageAssistant()">Ordre : Récentes d'abord</button>
+                </div>
+                <p class="section-hint">Recherchez un produit ou comptez le stock réel restant en rayon, puis cliquez sur <b>Pointer</b>. Toute différence sera signalée à l'administrateur sans modifier le stock système directement.</p>
+                <div class="toolbar-row" style="margin-bottom:10px;gap:8px;">
+                    <input type="text" id="ast-pointage-search" placeholder="Rechercher un produit, un collègue ou un ticket..." oninput="renderPointageAssistant()" style="margin:0;flex:1;">
+                </div>
+                <div id="ast-pointage-list" style="font-size:.88rem;color:var(--text-muted);">Chargement...</div>
             </div>
         </div>
 
@@ -1200,21 +1209,33 @@
 
                 <div id="ctrl-panel-jour">
                     <div class="card card-briefing">
-                        <div class="card-title" style="color:var(--accent-blue);">Contrôle physique des ventes</div>
-                        <div class="toolbar-row" style="align-items:end;">
-                            <div style="min-width:170px;flex:1;"><label class="field-label" for="controle-ventes-date">Journée à contrôler</label><input type="date" id="controle-ventes-date" style="margin:0;"></div>
+                        <div class="card-title" style="color:var(--accent-blue);">
+                            <span>Contrôle physique des ventes</span>
+                            <span id="controle-ventes-live-badge" class="badge ok" style="font-size:.72rem;">Direct &middot; 10s</span>
+                        </div>
+                        <div class="toolbar-row" style="align-items:end;gap:8px;flex-wrap:wrap;">
+                            <div style="min-width:170px;flex:1;"><label class="field-label" for="controle-ventes-date">Journée à contrôler</label><input type="date" id="controle-ventes-date" onchange="chargerControleVentesJour()" style="margin:0;"></div>
+                            <button type="button" class="btn-secondary btn-sm" onclick="definirDateControleVentes(0)">Aujourd'hui</button>
+                            <button type="button" class="btn-secondary btn-sm" onclick="definirDateControleVentes(-1)">Hier</button>
                             <button type="button" onclick="chargerControleVentesJour()" style="background:var(--accent-blue);">Charger</button>
                         </div>
                         <div id="controle-ventes-summary" style="margin-top:12px;">Chargement...</div>
                     </div>
                     <div class="card">
-                        <div class="card-title">Ventes attribuées par assistant</div>
-                        <div id="controle-ventes-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:260px;">Choisissez une date.</div>
+                        <div class="card-title">Ventes attribuées par assistant (filtrer en 1 clic)</div>
+                        <div id="controle-ventes-assistants" class="cards-grid-2 scroll-panel" style="font-size:.88rem;color:var(--text-muted);max-height:260px;">Chargement...</div>
                     </div>
                     <div class="card">
-                        <div class="card-title">Pointage physique séquentiel</div>
-                        <p class="section-hint">Chaque ligne conserve la séquence réelle du stock : stock avant &rarr; quantité vendue &rarr; stock après. Les pointages enregistrés par les collègues de relève apparaissent avec leur nom.</p>
-                        <div id="controle-ventes-list" style="font-size:.88rem;color:var(--text-muted);">Choisissez une date.</div>
+                        <div class="card-title">
+                            <span>Pointage physique séquentiel</span>
+                            <button type="button" id="controle-ventes-sort-btn" class="btn-secondary btn-sm" onclick="basculerTriControleVentes()">Ordre : Récentes d'abord</button>
+                        </div>
+                        <p class="section-hint">Toutes les ventes des assistants s'affichent en direct selon l'heure exacte d'exécution (avant &rarr; vendu &rarr; après). Utilisez la recherche pour cibler un médicament ou un assistant.</p>
+                        <div class="toolbar-row" style="margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+                            <input type="text" id="controle-ventes-search" placeholder="Rechercher un produit, un assistant ou un ticket..." oninput="renderControleVentesJour()" style="margin:0;flex:1;min-width:210px;">
+                            <button type="button" class="btn-secondary btn-sm" onclick="ouvrirTracabiliteDepuisRechercheJour()">Traçabilité produit (Période)</button>
+                        </div>
+                        <div id="controle-ventes-list" style="font-size:.88rem;color:var(--text-muted);">Chargement...</div>
                     </div>
                 </div>
 
@@ -2383,6 +2404,14 @@
             perfCache.cash = null; perfCache.cashRaw = null; perfCache.cashKey = ''; perfCache.cashAt = 0;
             assistantTicketsCache = []; adminTicketsCache = [];
             traceSelectedProductId = null; traceReportData = null; traceTimelineFiltered = [];
+            controleVentesData = null; controleVentesAssistantFilter = 'TOUS';
+            pointageAssistantData = null; pointageAssistantFilter = 'TOUS';
+            if (typeof arreterAutoRefreshControleVentes === 'function') arreterAutoRefreshControleVentes();
+            if (typeof arreterAutoRefreshPointage === 'function') arreterAutoRefreshPointage();
+            const ctrlDateEl = document.getElementById("controle-ventes-date"); if (ctrlDateEl) ctrlDateEl.value = "";
+            const ctrlSearchEl = document.getElementById("controle-ventes-search"); if (ctrlSearchEl) ctrlSearchEl.value = "";
+            const astDateEl = document.getElementById("ast-pointage-date"); if (astDateEl) astDateEl.value = "";
+            const astSearchEl = document.getElementById("ast-pointage-search"); if (astSearchEl) astSearchEl.value = "";
             const astPointageList = document.getElementById("ast-pointage-list");
             if (astPointageList) astPointageList.innerHTML = "";
             appliquerDroitsRoleUI();
@@ -2553,9 +2582,55 @@
                 : '<p class="section-hint" style="margin:0;">Aucun lot ou produit à risque dans les 180 jours.</p>';
         }
 
-        function initialiserControleVentesDate(){
+        let controleVentesData = null, controleVentesAssistantFilter = 'TOUS', controleVentesSortDesc = true, controleVentesAutoTimer = null;
+        let pointageAssistantData = null, pointageAssistantFilter = 'TOUS', pointageSortDesc = true, pointageAutoTimer = null;
+
+        function initialiserControleVentesDate(forceToday = false){
             const el=document.getElementById('controle-ventes-date'); if(!el)return;
-            if(!el.value){ const d=new Date(); d.setDate(d.getDate()-1); el.value=dateLocaleISO(d); }
+            if(forceToday || !el.value){ el.value=dateLocaleISO(new Date()); }
+        }
+        function definirDateControleVentes(offsetDays = 0){
+            const el=document.getElementById('controle-ventes-date'); if(!el)return;
+            const d=new Date(); d.setDate(d.getDate()+Number(offsetDays||0));
+            el.value=dateLocaleISO(d);
+            controleVentesAssistantFilter='TOUS';
+            chargerControleVentesJour();
+        }
+        function basculerTriControleVentes(){
+            controleVentesSortDesc=!controleVentesSortDesc;
+            const btn=document.getElementById('controle-ventes-sort-btn');
+            if(btn) btn.textContent=controleVentesSortDesc?'Ordre : Récentes d\'abord':'Ordre : Chronologique';
+            renderControleVentesJour();
+        }
+        function filtrerAssistantControleVentes(key){
+            controleVentesAssistantFilter=(controleVentesAssistantFilter===key)?'TOUS':key;
+            renderControleVentesJour();
+        }
+        function ouvrirTracabiliteDepuisRechercheJour(){
+            if(!rolePeutGerer())return;
+            const q=(document.getElementById('controle-ventes-search')?.value||'').trim();
+            changerModeControleVentes('trace');
+            const traceInput=document.getElementById('trace-product-search');
+            if(traceInput && q){
+                traceInput.value=q;
+                rechercherProduitTracabilite(q);
+            }
+            if(traceInput) traceInput.focus();
+        }
+        function demarrerAutoRefreshControleVentes(){
+            arreterAutoRefreshControleVentes();
+            controleVentesAutoTimer=setInterval(()=>{
+                const scr=document.getElementById('screen-admin');
+                const sec=document.getElementById('sub-admin-controle-ventes');
+                const pJour=document.getElementById('ctrl-panel-jour');
+                if(!scr||scr.style.display==='none'||!sec||sec.style.display==='none'||!pJour||pJour.style.display==='none') return;
+                const active=document.activeElement;
+                if(active && pJour.contains(active) && active.id && active.id.startsWith('phys-')) return;
+                chargerControleVentesJour({silent:true});
+            }, 10000);
+        }
+        function arreterAutoRefreshControleVentes(){
+            if(controleVentesAutoTimer){ clearInterval(controleVentesAutoTimer); controleVentesAutoTimer=null; }
         }
         function changerModeControleVentes(mode){
             if(!rolePeutGerer())return;
@@ -2569,31 +2644,112 @@
             if(bJour) bJour.classList.toggle('active',!estTrace);
             if(bTrace) bTrace.classList.toggle('active',estTrace);
             if(estTrace){
+                arreterAutoRefreshControleVentes();
                 const dDeb=document.getElementById('trace-date-debut');
                 const dFin=document.getElementById('trace-date-fin');
                 if(dDeb && dFin && (!dDeb.value || !dFin.value)){
                     setTracabilitePeriode('MONTH30', false);
                 }
+            } else {
+                demarrerAutoRefreshControleVentes();
             }
         }
-        async function chargerControleVentesJour(){
+        function formatHeureExecutionControle(r){
+            if(r && r.created_at){
+                try{ return new Date(r.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }catch(_){}
+            }
+            return String(r?.ticket_heure||'');
+        }
+        function renderControleVentesJour(){
+            const sum=document.getElementById('controle-ventes-summary'), ass=document.getElementById('controle-ventes-assistants'), list=document.getElementById('controle-ventes-list');
+            const date=document.getElementById('controle-ventes-date')?.value||dateLocaleISO(new Date());
+            const d=controleVentesData||{};
+            const allRows=Array.isArray(d.movements)?d.movements:[];
+            const drafts={};
+            if(list){
+                list.querySelectorAll('input[id^="phys-"]').forEach(inp=>{ drafts[inp.id]=inp.value; });
+            }
+            const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
+            if(sum)sum.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-tile-label">Tickets</div><div class="metric-tile-val">${Number(d.tickets||0)}</div></div><div class="metric-tile"><div class="metric-tile-label">Articles vendus</div><div class="metric-tile-val">${Number(d.articles||0)}</div></div><div class="metric-tile"><div class="metric-tile-label">Chiffre d'affaires</div><div class="metric-tile-val">${money(d.ca)}</div></div><div class="metric-tile"><div class="metric-tile-label">Assistants</div><div class="metric-tile-val">${Number(d.assistants_count||0)}</div></div></div>`;
+
+            const grouped={};
+            allRows.forEach(r=>{
+                const k=String(r.assistant_id||'')+'|'+(r.assistant||'Système');
+                (grouped[k]??=[]).push(r);
+            });
+            const groups=Object.entries(grouped).map(([k,v])=>({key:k,assistant_id:v[0].assistant_id,assistant:v[0].assistant||'Système',rows:v}));
+            if(controleVentesAssistantFilter!=='TOUS' && !groups.some(g=>g.key===controleVentesAssistantFilter)){
+                controleVentesAssistantFilter='TOUS';
+            }
+            if(ass){
+                if(groups.length){
+                    const allChip=`<div class="row-card" style="cursor:pointer;${controleVentesAssistantFilter==='TOUS'?'border-color:var(--accent-blue);background:#eff6ff;':''}" onclick="filtrerAssistantControleVentes('TOUS')"><b>Tous les assistants</b><span class="row-card-meta tabular">${allRows.length} mouvement(s) &middot; ${allRows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`;
+                    ass.innerHTML=allChip+groups.map(g=>`<div class="row-card" style="cursor:pointer;${controleVentesAssistantFilter===g.key?'border-color:var(--accent-blue);background:#eff6ff;':''}" onclick="filtrerAssistantControleVentes(${escapeHtml(JSON.stringify(g.key))})"><b>${escapeHtml(g.assistant)}</b><span class="row-card-meta tabular">${g.rows.length} mouvement(s) &middot; ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`).join('');
+                } else {
+                    ass.innerHTML='<p class="section-hint" style="margin:0;">Aucune vente validée pour cette date.</p>';
+                }
+            }
+
+            const q=(document.getElementById('controle-ventes-search')?.value||'').trim().toLowerCase();
+            let filtered=allRows.filter(r=>{
+                if(controleVentesAssistantFilter!=='TOUS'){
+                    const k=String(r.assistant_id||'')+'|'+(r.assistant||'Système');
+                    if(k!==controleVentesAssistantFilter) return false;
+                }
+                if(!q) return true;
+                return String(r.produit||'').toLowerCase().includes(q)
+                    || String(r.assistant||'').toLowerCase().includes(q)
+                    || String(r.ticket||'').toLowerCase().includes(q)
+                    || String(r.controleur_nom||'').toLowerCase().includes(q);
+            });
+            filtered=[...filtered].sort((a,b)=>{
+                const ta=a.created_at?new Date(a.created_at).getTime():0;
+                const tb=b.created_at?new Date(b.created_at).getTime():0;
+                if(ta!==tb) return controleVentesSortDesc?(tb-ta):(ta-tb);
+                return controleVentesSortDesc?(Number(b.id)-Number(a.id)):(Number(a.id)-Number(b.id));
+            });
+
+            const sortBtn=document.getElementById('controle-ventes-sort-btn');
+            if(sortBtn) sortBtn.textContent=controleVentesSortDesc?'Ordre : Récentes d\'abord':'Ordre : Chronologique';
+
+            if(list){
+                if(filtered.length){
+                    list.innerHTML=`<div class="table-responsive"><table style="min-width:820px;"><thead><tr><th>Heure</th><th>Assistant</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Action</th></tr></thead><tbody>${filtered.map(r=>{
+                        const physVal=Object.prototype.hasOwnProperty.call(drafts,'phys-'+r.id)?drafts['phys-'+r.id]:String(nombre(r.stock_physique??r.stock_apres));
+                        const ecartLive=(Number(physVal||0)-nombre(r.stock_apres));
+                        const annuleBadge=String(r.ticket_statut||'').toUpperCase()==='ANNULEE'?' <span class="badge warn" style="font-size:.68rem;">Ticket annulé</span>':'';
+                        return `<tr><td data-label="Heure" class="tabular">${escapeHtml(formatHeureExecutionControle(r))}</td><td data-label="Assistant"><b>${escapeHtml(r.assistant||'Système')}</b></td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b>${annuleBadge}<br><small style="color:var(--text-muted);">Ticket ${escapeHtml(r.ticket||'')}</small>${r.controleur_nom?`<br><small style="color:var(--primary-dark);">Pointé par : ${escapeHtml(r.controleur_nom)}</small>`:''}</td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="phys-${r.id}" value="${escapeHtml(physVal)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ecart-${r.id}" data-label="Écart" class="tabular">${(r.controle_id && !Object.prototype.hasOwnProperty.call(drafts,'phys-'+r.id)?nombre(r.ecart??0):ecartLive).toLocaleString('fr-FR')}</td><td data-label="Action"><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">${r.controle_id?(r.stock_corrige?'<span class="badge ok">Stock corrigé</span>':`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Système')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">Mettre à jour</button><button type="button" class="btn-sm btn-accent" onclick="corrigerStockDepuisControle(${Number(r.controle_id)})">Corriger stock</button>`):`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Système')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">Pointer</button>`}<button type="button" class="btn-sm btn-secondary" onclick="ouvrirTracabiliteProduit(${Number(r.produit_id)},${escapeHtml(JSON.stringify(String(date)))})">Tracer</button></div></td></tr>`;
+                    }).join('')}</tbody></table></div>`;
+                    filtered.forEach(r=>{
+                        const inp=document.getElementById('phys-'+r.id);
+                        const out=document.getElementById('ecart-'+r.id);
+                        if(inp&&out) inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});
+                    });
+                } else {
+                    list.innerHTML=allRows.length
+                        ? `<div class="row-card"><div><b>Aucun résultat pour cette recherche</b><div class="row-card-meta">Aucune vente du ${escapeHtml(formatDateFrCourt(date))} ne correspond au filtre saisi.</div></div><button type="button" class="btn-secondary btn-sm" onclick="ouvrirTracabiliteDepuisRechercheJour()">Tracer sur une période</button></div>`
+                        : '<p class="section-hint" style="margin:0;">Aucun mouvement de vente à contrôler pour cette journée.</p>';
+                }
+            }
+        }
+        async function chargerControleVentesJour(opts = {}){
             if(!dbCloud||!rolePeutGerer())return;
+            initialiserControleVentesDate();
+            const silent=Boolean(opts && opts.silent);
             const date=document.getElementById('controle-ventes-date')?.value||'';
             const sum=document.getElementById('controle-ventes-summary'), ass=document.getElementById('controle-ventes-assistants'), list=document.getElementById('controle-ventes-list');
-            if(!date){alert('Choisissez une date.');return;}
-            if(sum)sum.innerHTML='<span style="color:var(--text-muted);">Chargement des ventes de la journée...</span>';
-            if(ass)ass.innerHTML=''; if(list)list.innerHTML='';
+            if(!date){if(!silent)alert('Choisissez une date.');return;}
+            if(!silent && sum) sum.innerHTML='<span style="color:var(--text-muted);">Chargement des ventes de la journée...</span>';
+            if(!silent && ass) ass.innerHTML='';
+            if(!silent && list) list.innerHTML='';
             try{
                 const {data,error}=await dbCloud.rpc('get_sales_control_day',{p_date:date}); if(error)throw error;
-                const d=data||{}, rows=Array.isArray(d.movements)?d.movements:[];
-                const money=x=>Number(x||0).toLocaleString('fr-FR')+' Fc';
-                if(sum)sum.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-tile-label">Tickets</div><div class="metric-tile-val">${Number(d.tickets||0)}</div></div><div class="metric-tile"><div class="metric-tile-label">Articles vendus</div><div class="metric-tile-val">${Number(d.articles||0)}</div></div><div class="metric-tile"><div class="metric-tile-label">Chiffre d'affaires</div><div class="metric-tile-val">${money(d.ca)}</div></div><div class="metric-tile"><div class="metric-tile-label">Assistants</div><div class="metric-tile-val">${Number(d.assistants_count||0)}</div></div></div>`;
-                const grouped={}; rows.forEach(r=>{const k=String(r.assistant_id||'')+'|'+(r.assistant||'Système');(grouped[k]??=[]).push(r);});
-                const groups=Object.entries(grouped).map(([k,v])=>({assistant_id:v[0].assistant_id,assistant:v[0].assistant||'Système',rows:v}));
-                if(ass)ass.innerHTML=groups.length?groups.map(g=>`<div class="row-card"><b>${escapeHtml(g.assistant)}</b><span class="row-card-meta tabular">${g.rows.length} mouvement(s) &middot; ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`).join(''):'<p class="section-hint" style="margin:0;">Aucune vente validée pour cette date.</p>';
-                if(list)list.innerHTML=rows.length?`<div class="table-responsive"><table style="min-width:820px;"><thead><tr><th>Heure</th><th>Assistant</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-label="Heure" class="tabular">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td data-label="Assistant">${escapeHtml(r.assistant||'Système')}</td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b><br><small style="color:var(--text-muted);">Ticket ${escapeHtml(r.ticket||'')}</small>${r.controleur_nom?`<br><small style="color:var(--primary-dark);">Pointé par : ${escapeHtml(r.controleur_nom)}</small>`:''}</td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ecart-${r.id}" data-label="Écart" class="tabular">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td data-label="Action"><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">${r.controle_id?(r.stock_corrige?'<span class="badge ok">Stock corrigé</span>':`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Système')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">Mettre à jour</button><button type="button" class="btn-sm btn-accent" onclick="corrigerStockDepuisControle(${Number(r.controle_id)})">Corriger stock</button>`):`<button type="button" class="btn-sm" onclick="enregistrerPointageVente(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Système')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">Pointer</button>`}<button type="button" class="btn-sm btn-secondary" onclick="ouvrirTracabiliteProduit(${Number(r.produit_id)},${escapeHtml(JSON.stringify(String(date)))})">Tracer</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="section-hint" style="margin:0;">Aucun mouvement de vente à contrôler.</p>';
-                rows.forEach(r=>{const inp=document.getElementById('phys-'+r.id);const out=document.getElementById('ecart-'+r.id);if(inp&&out)inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});});
-            }catch(e){console.error(e);if(sum)sum.innerHTML=`<span style="color:var(--danger);">Erreur : ${escapeHtml(e.message)}</span>`;}
+                controleVentesData=data||{};
+                renderControleVentesJour();
+            }catch(e){
+                console.error(e);
+                if(!silent && sum)sum.innerHTML=`<span style="color:var(--danger);">Erreur : ${escapeHtml(e.message)}</span>`;
+            }
         }
         async function enregistrerPointageVente(mouvementId,produitId,stockAttendu,quantiteVendue,assistant,produit,dateVente){
             const input=document.getElementById('phys-'+mouvementId); const stockPhysique=Number(input?.value);
@@ -2602,7 +2758,7 @@
                 const {data,error}=await dbCloud.rpc('enregistrer_controle_vente',{p_mouvement_id:mouvementId,p_produit_id:produitId,p_vente_date:dateVente,p_assistant_id:null,p_assistant:assistant,p_produit_nom:produit,p_quantite_vendue:quantiteVendue,p_stock_attendu:stockAttendu,p_stock_physique:stockPhysique});
                 if(error)throw error;
                 const out=document.getElementById('ecart-'+mouvementId); if(out)out.textContent=(stockPhysique-stockAttendu).toLocaleString('fr-FR');
-                await chargerControleVentesJour();
+                await chargerControleVentesJour({silent:true});
                 alert(stockPhysique===stockAttendu?'Pointage enregistré : stock conforme.':'Écart enregistré. Le stock système n’a pas encore été modifié. Utilisez « Corriger stock » après vérification.');
             }catch(e){alert('Impossible d’enregistrer le pointage : '+e.message);}
         }
@@ -2613,47 +2769,139 @@
             try{
                 const {data,error}=await dbCloud.rpc('corriger_stock_controle_vente',{p_controle_id:controleId,p_observation:'Correction depuis le contrôle physique des ventes'});
                 if(error)throw error;
-                await Promise.all([chargerControleVentesJour(), chargerMouvementsCaisse(true), chargerDonnees()]);
+                await Promise.all([chargerControleVentesJour({silent:true}), chargerMouvementsCaisse(true), chargerDonnees()]);
                 alert(`Stock corrigé. Variation appliquée : ${Number(data?.ecart||0).toLocaleString('fr-FR')} unité(s). Stock actuel après correction : ${Number(data?.stock_apres||0).toLocaleString('fr-FR')}.`);
             }catch(e){alert('Correction refusée : '+(e?.message||e));}
         }
 
-        function initialiserPointageAssistantDate(){
+        function initialiserPointageAssistantDate(forceToday = false){
             const el=document.getElementById('ast-pointage-date'); if(!el)return;
-            if(!el.value){ const d=new Date(); d.setDate(d.getDate()-1); el.value=dateLocaleISO(d); }
+            if(forceToday || !el.value){ el.value=dateLocaleISO(new Date()); }
         }
-        async function chargerPointageAssistant(){
+        function definirDatePointageAssistant(offsetDays = 0){
+            const el=document.getElementById('ast-pointage-date'); if(!el)return;
+            const d=new Date(); d.setDate(d.getDate()+Number(offsetDays||0));
+            el.value=dateLocaleISO(d);
+            pointageAssistantFilter='TOUS';
+            chargerPointageAssistant();
+        }
+        function basculerTriPointageAssistant(){
+            pointageSortDesc=!pointageSortDesc;
+            const btn=document.getElementById('ast-pointage-sort-btn');
+            if(btn) btn.textContent=pointageSortDesc?'Ordre : Récentes d\'abord':'Ordre : Chronologique';
+            renderPointageAssistant();
+        }
+        function filtrerColleguePointage(key){
+            pointageAssistantFilter=(pointageAssistantFilter===key)?'TOUS':key;
+            renderPointageAssistant();
+        }
+        function demarrerAutoRefreshPointage(){
+            arreterAutoRefreshPointage();
+            pointageAutoTimer=setInterval(()=>{
+                const scr=document.getElementById('screen-pointage');
+                if(!scr||scr.style.display==='none'||!utilisateurConnecte||rolePeutGerer()||estRoleLecture()) return;
+                const active=document.activeElement;
+                if(active && scr.contains(active) && active.id && active.id.startsWith('ast-phys-')) return;
+                chargerPointageAssistant({silent:true});
+            }, 10000);
+        }
+        function arreterAutoRefreshPointage(){
+            if(pointageAutoTimer){ clearInterval(pointageAutoTimer); pointageAutoTimer=null; }
+        }
+        function renderPointageAssistant(){
+            const sum=document.getElementById('ast-pointage-summary'), ass=document.getElementById('ast-pointage-assistants'), list=document.getElementById('ast-pointage-list');
+            const date=document.getElementById('ast-pointage-date')?.value||dateLocaleISO(new Date());
+            const d=pointageAssistantData||{};
+            const rawRows=Array.isArray(d.movements)?d.movements:[];
+            const myId=utilisateurConnecte?String(utilisateurConnecte.id||''):'';
+            const myName=String(utilisateurConnecte?.nom||'').trim().toLowerCase();
+            // Double sécurité côté client en complément du filtrage strict SQL
+            const allRows=rawRows.filter(r=>{
+                if(myId && r.assistant_id!==null && r.assistant_id!==undefined && String(r.assistant_id)===myId) return false;
+                if(myName && String(r.assistant||'').trim().toLowerCase()===myName) return false;
+                return true;
+            });
+            const drafts={};
+            if(list){
+                list.querySelectorAll('input[id^="ast-phys-"]').forEach(inp=>{ drafts[inp.id]=inp.value; });
+            }
+            const nbPointes=allRows.filter(r=>Boolean(r.controle_id)).length;
+            const nbRestants=allRows.length-nbPointes;
+            const grouped={};
+            allRows.forEach(r=>{
+                const k=String(r.assistant_id||'')+'|'+(r.assistant||'Collègue');
+                (grouped[k]??=[]).push(r);
+            });
+            const groups=Object.entries(grouped).map(([k,v])=>({key:k,assistant:v[0].assistant||'Collègue',rows:v}));
+            if(pointageAssistantFilter!=='TOUS' && !groups.some(g=>g.key===pointageAssistantFilter)){
+                pointageAssistantFilter='TOUS';
+            }
+            if(sum)sum.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-tile-label">Ventes collègues</div><div class="metric-tile-val">${allRows.length}</div></div><div class="metric-tile"><div class="metric-tile-label">Déjà pointés</div><div class="metric-tile-val" style="color:var(--success);">${nbPointes}</div></div><div class="metric-tile"><div class="metric-tile-label">À pointer</div><div class="metric-tile-val" style="color:var(--warning);">${nbRestants}</div></div><div class="metric-tile"><div class="metric-tile-label">Collègues</div><div class="metric-tile-val">${groups.length}</div></div></div>`;
+            if(ass){
+                if(groups.length){
+                    const allChip=`<div class="row-card" style="cursor:pointer;${pointageAssistantFilter==='TOUS'?'border-color:var(--accent-blue);background:#eff6ff;':''}" onclick="filtrerColleguePointage('TOUS')"><b>Tous les collègues</b><span class="row-card-meta tabular">${allRows.length} mouvement(s) &middot; ${allRows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`;
+                    ass.innerHTML=allChip+groups.map(g=>`<div class="row-card" style="cursor:pointer;${pointageAssistantFilter===g.key?'border-color:var(--accent-blue);background:#eff6ff;':''}" onclick="filtrerColleguePointage(${escapeHtml(JSON.stringify(g.key))})"><b>${escapeHtml(g.assistant)}</b><span class="row-card-meta tabular">${g.rows.length} mouvement(s) &middot; ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`).join('');
+                } else {
+                    ass.innerHTML='<p class="section-hint" style="margin:0;">Aucune vente de collègue trouvée pour cette date.</p>';
+                }
+            }
+            const q=(document.getElementById('ast-pointage-search')?.value||'').trim().toLowerCase();
+            let filtered=allRows.filter(r=>{
+                if(pointageAssistantFilter!=='TOUS'){
+                    const k=String(r.assistant_id||'')+'|'+(r.assistant||'Collègue');
+                    if(k!==pointageAssistantFilter) return false;
+                }
+                if(!q) return true;
+                return String(r.produit||'').toLowerCase().includes(q)
+                    || String(r.assistant||'').toLowerCase().includes(q)
+                    || String(r.ticket||'').toLowerCase().includes(q);
+            });
+            filtered=[...filtered].sort((a,b)=>{
+                const ta=a.created_at?new Date(a.created_at).getTime():0;
+                const tb=b.created_at?new Date(b.created_at).getTime():0;
+                if(ta!==tb) return pointageSortDesc?(tb-ta):(ta-tb);
+                return pointageSortDesc?(Number(b.id)-Number(a.id)):(Number(a.id)-Number(b.id));
+            });
+            const sortBtn=document.getElementById('ast-pointage-sort-btn');
+            if(sortBtn) sortBtn.textContent=pointageSortDesc?'Ordre : Récentes d\'abord':'Ordre : Chronologique';
+
+            if(list){
+                if(filtered.length){
+                    list.innerHTML=`<div class="table-responsive"><table style="min-width:740px;"><thead><tr><th>Heure</th><th>Collègue</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Pointage</th></tr></thead><tbody>${filtered.map(r=>{
+                        const physVal=Object.prototype.hasOwnProperty.call(drafts,'ast-phys-'+r.id)?drafts['ast-phys-'+r.id]:String(nombre(r.stock_physique??r.stock_apres));
+                        const ecartLive=(Number(physVal||0)-nombre(r.stock_apres));
+                        return `<tr><td data-label="Heure" class="tabular">${escapeHtml(formatHeureExecutionControle(r))}</td><td data-label="Collègue"><b>${escapeHtml(r.assistant||'Collègue')}</b></td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b><br><small style="color:var(--text-muted);">Réf. ${escapeHtml(r.ticket||'')}</small>${r.controleur_nom?`<br><small style="color:var(--primary-dark);">Pointé par : ${escapeHtml(r.controleur_nom)}</small>`:''}</td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="ast-phys-${r.id}" value="${escapeHtml(physVal)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ast-ecart-${r.id}" data-label="Écart" class="tabular">${(r.controle_id && !Object.prototype.hasOwnProperty.call(drafts,'ast-phys-'+r.id)?nombre(r.ecart??0):ecartLive).toLocaleString('fr-FR')}</td><td data-label="Pointage">${r.stock_corrige?'<span class="badge ok">Validé admin</span>':`<button type="button" class="btn-sm" onclick="enregistrerPointageAssistant(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Collègue')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">${r.controle_id?'Mettre à jour':'Pointer'}</button>`}</td></tr>`;
+                    }).join('')}</tbody></table></div>`;
+                    filtered.forEach(r=>{
+                        const inp=document.getElementById('ast-phys-'+r.id);
+                        const out=document.getElementById('ast-ecart-'+r.id);
+                        if(inp&&out) inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});
+                    });
+                } else {
+                    list.innerHTML=allRows.length
+                        ? '<p class="section-hint" style="margin:0;">Aucune vente de collègue ne correspond à votre recherche.</p>'
+                        : '<p class="section-hint" style="margin:0;">Aucune vente de collègue à pointer pour cette journée.</p>';
+                }
+            }
+        }
+        async function chargerPointageAssistant(opts = {}){
             if(!dbCloud||!utilisateurConnecte||rolePeutGerer()||estRoleLecture())return;
             initialiserPointageAssistantDate();
+            const silent=Boolean(opts && opts.silent);
             const date=document.getElementById('ast-pointage-date')?.value||'';
             const sum=document.getElementById('ast-pointage-summary'), ass=document.getElementById('ast-pointage-assistants'), list=document.getElementById('ast-pointage-list');
-            if(!date){alert('Choisissez une date.');return;}
-            if(sum)sum.innerHTML='<span style="color:var(--text-muted);">Chargement des ventes des collègues...</span>';
-            if(ass)ass.innerHTML=''; if(list)list.innerHTML='';
+            if(!date){if(!silent)alert('Choisissez une date.');return;}
+            if(!silent && sum) sum.innerHTML='<span style="color:var(--text-muted);">Chargement des ventes des collègues...</span>';
+            if(!silent && ass) ass.innerHTML='';
+            if(!silent && list) list.innerHTML='';
             try{
                 const {data,error}=await dbCloud.rpc('get_sales_control_day',{p_date:date});
                 if(error)throw error;
-                const d=data||{};
-                const rawRows=Array.isArray(d.movements)?d.movements:[];
-                const myId=utilisateurConnecte?String(utilisateurConnecte.id||''):'';
-                const myName=String(utilisateurConnecte?.nom||'').trim().toLowerCase();
-                // Double sécurité côté client en complément du filtrage strict SQL
-                const rows=rawRows.filter(r=>{
-                    if(myId && r.assistant_id!==null && r.assistant_id!==undefined && String(r.assistant_id)===myId) return false;
-                    if(myName && String(r.assistant||'').trim().toLowerCase()===myName) return false;
-                    return true;
-                });
-                const nbPointes=rows.filter(r=>Boolean(r.controle_id)).length;
-                const nbRestants=rows.length-nbPointes;
-                const grouped={}; rows.forEach(r=>{const k=String(r.assistant_id||'')+'|'+(r.assistant||'Collègue');(grouped[k]??=[]).push(r);});
-                const groups=Object.entries(grouped).map(([,v])=>({assistant:v[0].assistant||'Collègue',rows:v}));
-                if(sum)sum.innerHTML=`<div class="metric-grid"><div class="metric-tile"><div class="metric-tile-label">Ventes collègues</div><div class="metric-tile-val">${rows.length}</div></div><div class="metric-tile"><div class="metric-tile-label">Déjà pointés</div><div class="metric-tile-val" style="color:var(--success);">${nbPointes}</div></div><div class="metric-tile"><div class="metric-tile-label">À pointer</div><div class="metric-tile-val" style="color:var(--warning);">${nbRestants}</div></div><div class="metric-tile"><div class="metric-tile-label">Collègues</div><div class="metric-tile-val">${groups.length}</div></div></div>`;
-                if(ass)ass.innerHTML=groups.length?groups.map(g=>`<div class="row-card"><b>${escapeHtml(g.assistant)}</b><span class="row-card-meta tabular">${g.rows.length} mouvement(s) &middot; ${g.rows.reduce((s,r)=>s+nombre(r.quantite),0)} article(s)</span></div>`).join(''):'<p class="section-hint" style="margin:0;">Aucune vente de collègue trouvée pour cette date.</p>';
-                if(list)list.innerHTML=rows.length?`<div class="table-responsive"><table style="min-width:740px;"><thead><tr><th>Heure</th><th>Collègue</th><th>Produit</th><th>Avant</th><th>Vendu</th><th>Après</th><th>Physique</th><th>Écart</th><th>Pointage</th></tr></thead><tbody>${rows.map(r=>`<tr><td data-label="Heure" class="tabular">${r.created_at?new Date(r.created_at).toLocaleTimeString('fr-FR'):''}</td><td data-label="Collègue">${escapeHtml(r.assistant||'Collègue')}</td><td data-label="Produit"><b>${escapeHtml(r.produit||'')}</b><br><small style="color:var(--text-muted);">Réf. ${escapeHtml(r.ticket||'')}</small>${r.controleur_nom?`<br><small style="color:var(--primary-dark);">Pointé par : ${escapeHtml(r.controleur_nom)}</small>`:''}</td><td data-label="Avant" class="tabular">${nombre(r.stock_avant)}</td><td data-label="Vendu" class="tabular">${nombre(r.quantite)}</td><td data-label="Après" class="tabular" style="font-weight:700;">${nombre(r.stock_apres)}</td><td data-label="Physique"><input type="number" min="0" step="any" id="ast-phys-${r.id}" value="${nombre(r.stock_physique??r.stock_apres)}" style="width:84px;min-height:36px;padding:6px 8px;margin:0;" ${r.stock_corrige?'disabled':''}></td><td id="ast-ecart-${r.id}" data-label="Écart" class="tabular">${nombre(r.ecart??0).toLocaleString('fr-FR')}</td><td data-label="Pointage">${r.stock_corrige?'<span class="badge ok">Validé admin</span>':`<button type="button" class="btn-sm" onclick="enregistrerPointageAssistant(${Number(r.id)},${Number(r.produit_id)},${Number(r.stock_apres)},${Number(r.quantite)},${escapeHtml(JSON.stringify(String(r.assistant||'Collègue')))},${escapeHtml(JSON.stringify(String(r.produit||'')))},${escapeHtml(JSON.stringify(String(date)))})">${r.controle_id?'Mettre à jour':'Pointer'}</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="section-hint" style="margin:0;">Aucune vente de collègue à pointer pour cette journée.</p>';
-                rows.forEach(r=>{const inp=document.getElementById('ast-phys-'+r.id);const out=document.getElementById('ast-ecart-'+r.id);if(inp&&out)inp.addEventListener('input',()=>{out.textContent=(Number(inp.value||0)-nombre(r.stock_apres)).toLocaleString('fr-FR');});});
+                pointageAssistantData=data||{};
+                renderPointageAssistant();
             }catch(e){
                 console.error(e);
-                if(sum)sum.innerHTML=`<div class="row-card is-warn" style="margin-top:0;"><div><b>Accès ou mise à jour requise</b><div class="row-card-meta">${escapeHtml(e.message||'Impossible de charger le pointage.')}</div></div></div>`;
+                if(!silent && sum)sum.innerHTML=`<div class="row-card is-warn" style="margin-top:0;"><div><b>Accès ou mise à jour requise</b><div class="row-card-meta">${escapeHtml(e.message||'Impossible de charger le pointage.')}</div></div></div>`;
             }
         }
         async function enregistrerPointageAssistant(mouvementId,produitId,stockAttendu,quantiteVendue,assistant,produit,dateVente){
@@ -2663,7 +2911,7 @@
             try{
                 const {error}=await dbCloud.rpc('enregistrer_controle_vente',{p_mouvement_id:mouvementId,p_produit_id:produitId,p_vente_date:dateVente,p_assistant_id:null,p_assistant:assistant,p_produit_nom:produit,p_quantite_vendue:quantiteVendue,p_stock_attendu:stockAttendu,p_stock_physique:stockPhysique});
                 if(error)throw error;
-                await chargerPointageAssistant();
+                await chargerPointageAssistant({silent:true});
                 alert(stockPhysique===stockAttendu?'Pointage enregistré : stock conforme.':'Écart signalé avec succès à l’administrateur.');
             }catch(e){alert('Pointage refusé : '+(e?.message||e));}
         }
@@ -2922,22 +3170,31 @@
                 initialiserDateRapportJournalier();
             }
             else if (sectionId === "sub-admin-controle-ventes") {
-                initialiserControleVentesDate();
+                initialiserControleVentesDate(true);
                 changerModeControleVentes('jour');
                 requestAnimationFrame(() => chargerControleVentesJour());
             }
             else if (sectionId === "sub-admin-logistique") {
+                if (typeof arreterAutoRefreshControleVentes === 'function') arreterAutoRefreshControleVentes();
                 await renderRupturesStock();
                 await renderPeremptionAlerts();
                 await renderRepertoireManquants();
                 await afficherInventaireEnCours();
                 await chargerHistoriqueInventaires();
             }
-            else if (sectionId === "sub-admin-parametres") { peuplerChampsConfig(); renderSeuilsStockParCategorie(); }
+            else if (sectionId === "sub-admin-parametres") {
+                if (typeof arreterAutoRefreshControleVentes === 'function') arreterAutoRefreshControleVentes();
+                peuplerChampsConfig();
+                renderSeuilsStockParCategorie();
+            }
+            else {
+                if (typeof arreterAutoRefreshControleVentes === 'function') arreterAutoRefreshControleVentes();
+            }
             window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         function closeAdminSubSection() {
+            if (typeof arreterAutoRefreshControleVentes === 'function') arreterAutoRefreshControleVentes();
             document.querySelectorAll(".admin-section").forEach(sec => sec.style.display = "none");
             document.getElementById("btn-back-to-grid").style.display = "none";
             document.getElementById("admin-main-menu-grid").style.display = "grid";
@@ -5623,6 +5880,8 @@
         }
 
         function switchScreen(screen) {
+            if(typeof arreterAutoRefreshControleVentes==='function' && screen!=='admin') arreterAutoRefreshControleVentes();
+            if(typeof arreterAutoRefreshPointage==='function' && screen!=='pointage') arreterAutoRefreshPointage();
             const screenIds=["screen-assistant","screen-mouvements","screen-pointage","screen-reseau","screen-admin"];
             screenIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display="none";});
             document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
@@ -5634,7 +5893,7 @@
             runAfterPaint(async()=>{
                 if(screen==='assistant'){if(typeof chargerDepensesAssistant==='function')await chargerDepensesAssistant();if(typeof chargerMesCredits==='function')await chargerMesCredits();if(typeof chargerHistoriqueTicketsAssistant==='function')await chargerHistoriqueTicketsAssistant();}
                 else if(screen==='mouvements'){if(typeof renderMouvements==='function')renderMouvements({skipRemoteCash:true});if(typeof chargerMouvementsCaisse==='function')await chargerMouvementsCaisse(true);}
-                else if(screen==='pointage'){if(typeof initialiserPointageAssistantDate==='function')initialiserPointageAssistantDate();if(typeof chargerPointageAssistant==='function')await chargerPointageAssistant();}
+                else if(screen==='pointage'){if(typeof initialiserPointageAssistantDate==='function')initialiserPointageAssistantDate(true);if(typeof chargerPointageAssistant==='function')await chargerPointageAssistant();if(typeof demarrerAutoRefreshPointage==='function')demarrerAutoRefreshPointage();}
                 else if(screen==='reseau'){if(typeof actualiserDiagnosticReseau==='function')actualiserDiagnosticReseau();}
                 else if(screen==='admin'){if(typeof closeAdminSubSection==='function')closeAdminSubSection();if(typeof renderAdminScreen==='function')renderAdminScreen();if(typeof renderTop10Ventes==='function')renderTop10Ventes();}
             });
